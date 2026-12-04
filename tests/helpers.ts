@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createApp, type AppDeps } from '../server/app.ts';
 import { setupDatabase, type Db } from '../server/database.ts';
 
@@ -12,10 +15,12 @@ export type TestAppOptions = {
 export type TestApp = {
   app: ReturnType<typeof createApp>;
   db: Db;
+  attachmentsDir: string;
 };
 
 export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const db = await setupDatabase(':memory:');
+  const attachmentsDir = mkdtempSync(join(tmpdir(), 'my-upkeep-test-'));
   const deps: AppDeps = {
     db,
     config: {
@@ -27,8 +32,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     now: options.now ?? (() => new Date('2026-12-04T10:00:00Z')),
     getRemoteAddress: () => options.remoteAddress ?? '127.0.0.1',
     publicDir: './tests/fixtures/public',
+    attachmentsDir,
   };
-  return { app: createApp(deps), db };
+  return { app: createApp(deps), db, attachmentsDir };
 }
 
 export const LEA = {

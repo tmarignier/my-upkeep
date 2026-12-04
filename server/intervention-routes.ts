@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { removeFiles, storageKeysOf } from './attachments.ts';
 import type { AppEnv } from './auth.ts';
 import type { RouteDeps } from './equipment-routes.ts';
 import { checkReading, getEquipment, listReadings } from './equipment.ts';
@@ -56,7 +57,7 @@ async function checkIntervention(
   return null;
 }
 
-export function interventionRoutes({ db, now }: RouteDeps) {
+export function interventionRoutes({ db, now, store }: RouteDeps) {
   const today = () => toLocalIsoDate(now());
 
   return new Hono<AppEnv>()
@@ -113,9 +114,11 @@ export function interventionRoutes({ db, now }: RouteDeps) {
     })
     .delete('/interventions/:id', async (c) => {
       const id = parseId(c.req.param('id'));
+      const files = id === null ? [] : await storageKeysOf(db, { interventionId: id });
       if (id === null || !(await deleteIntervention(db, id))) {
         return c.json({ error: 'Intervention not found' }, 404);
       }
+      await removeFiles(store, files);
       return c.body(null, 204);
     });
 }

@@ -4,6 +4,7 @@ import * as m002 from './002-equipment.ts';
 import * as m003 from './003-maintenance.ts';
 import * as m004 from './004-interventions.ts';
 import * as m005 from './005-notifications.ts';
+import * as m006 from './006-attachments.ts';
 
 /** All migrations, in order. A published migration is never modified. */
 export const migrations: Record<string, Migration> = {
@@ -12,4 +13,5 @@ export const migrations: Record<string, Migration> = {
   '003-maintenance': m003 as Migration,
   '004-interventions': m004,
   '005-notifications': m005,
+  '006-attachments': m006,
 };

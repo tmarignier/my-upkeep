@@ -180,8 +180,22 @@ export type Intervention = {
   userName: string | null;
   tasks: { id: number; name: string }[];
   parts: Part[];
+  attachments: Attachment[];
   createdAt: string;
   updatedAt: string;
+};
+
+export const ATTACHMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;
+export type AttachmentType = (typeof ATTACHMENT_TYPES)[number];
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+export type Attachment = {
+  id: number;
+  fileName: string;
+  contentType: AttachmentType;
+  sizeBytes: number;
+  userName: string | null;
+  createdAt: string;
 };
 
 export type InterventionHistory = {
@@ -201,6 +215,8 @@ export const settingsInputSchema = z.object({
 export type Settings = {
   dailyRunHour: number;
   lastDailyRunOn: string | null;
+  /** Total size of the attachments, in bytes. */
+  attachmentsBytes: number;
 };
 
 export type HomeAssistantStatus = {

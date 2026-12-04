@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { removeFiles, storageKeysOf, type AttachmentStore } from './attachments.ts';
 import type { AppEnv } from './auth.ts';
 import type { Db } from './database.ts';
 import {
@@ -26,11 +27,12 @@ import { archiveInputSchema, equipmentInputSchema, newEquipmentInputSchema, read
 export type RouteDeps = {
   db: Db;
   now: () => Date;
+  store: AttachmentStore;
 };
 
 const listQuerySchema = z.object({ archived: z.enum(['0', '1']).optional() });
 
-export function equipmentRoutes({ db, now }: RouteDeps) {
+export function equipmentRoutes({ db, now, store }: RouteDeps) {
   return new Hono<AppEnv>()
     .get('/equipment', validate('query', listQuerySchema), async (c) => {
       const archived = c.req.valid('query').archived === '1';
@@ -75,9 +77,11 @@ export function equipmentRoutes({ db, now }: RouteDeps) {
     })
     .delete('/equipment/:id', async (c) => {
       const id = parseId(c.req.param('id'));
+      const files = id === null ? [] : await storageKeysOf(db, { equipmentId: id });
       if (id === null || !(await deleteEquipment(db, id))) {
         return c.json({ error: 'Equipment not found' }, 404);
       }
+      await removeFiles(store, files);
       return c.body(null, 204);
     })
     .post('/equipment/:id/archive', validate('json', archiveInputSchema), async (c) => {

@@ -44,6 +44,11 @@ export function History({ equipment }: { equipment: EquipmentDetail }) {
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
+                  {intervention.attachments.length > 0 && (
+                    <span className="muted small">
+                      {intervention.attachments.length === 1 ? '1 pièce jointe' : `${intervention.attachments.length} pièces jointes`}
+                    </span>
+                  )}
                   {intervention.parts.length > 0 && (
                     <span className="muted small">
                       {intervention.parts.map((part) => [part.name, part.reference, part.quantity].filter(Boolean).join(' ')).join(', ')}

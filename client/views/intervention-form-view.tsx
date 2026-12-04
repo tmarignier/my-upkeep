@@ -1,9 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { EquipmentDetail, Intervention, PartInput } from '../../shared/schemas.ts';
 import { ApiError } from '../api.ts';
+import { AttachmentList, FilePicker } from '../components/attachments.tsx';
 import { ErrorMessage, Loading } from '../components/states.tsx';
 import { formatCents, parseEuros, parseInteger, todayIso } from '../format.ts';
-import { useDeleteIntervention, useEquipment, useIntervention, useParts, useSaveIntervention } from '../queries.ts';
+import { useDeleteIntervention, useEquipment, useIntervention, useParts, useSaveIntervention, useUploadAttachments } from '../queries.ts';
 import { hashParams, navigate } from '../router.ts';
 
 type PartRow = { key: number; name: string; reference: string; quantity: string };
@@ -38,6 +39,8 @@ function InterventionForm({ equipment, intervention }: { equipment: EquipmentDet
   const suggestions = useParts(equipment.id);
   const save = useSaveIntervention(equipment.id, intervention?.id ?? null);
   const remove = useDeleteIntervention();
+  const upload = useUploadAttachments();
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   const conflict = save.error instanceof ApiError && save.error.status === 409;
   const costCents = cost.trim() === '' ? null : parseEuros(cost);
@@ -82,7 +85,7 @@ function InterventionForm({ equipment, intervention }: { equipment: EquipmentDet
     const partInputs: PartInput[] = parts
       .filter((part) => part.name.trim() !== '')
       .map((part) => ({ name: part.name, reference: part.reference, quantity: part.quantity }));
-    await save.mutateAsync({
+    const saved = await save.mutateAsync({
       doneOn,
       mileage: equipment.hasOdometer ? mileageValue : null,
       description,
@@ -92,6 +95,15 @@ function InterventionForm({ equipment, intervention }: { equipment: EquipmentDet
       parts: partInputs,
       correction,
     });
+    if (pendingFiles.length > 0) {
+      try {
+        await upload.mutateAsync({ interventionId: saved.id, files: pendingFiles });
+      } catch {
+        // The intervention is saved: stay on it to show the error and retry.
+        navigate(`/equipment/${equipment.id}/interventions/${saved.id}`);
+        return;
+      }
+    }
     navigate(`/equipment/${equipment.id}`);
   }
 
@@ -171,9 +183,39 @@ function InterventionForm({ equipment, intervention }: { equipment: EquipmentDet
         </button>
       </fieldset>
 
+      <fieldset className="card">
+        <legend>Factures et photos</legend>
+        {intervention && <AttachmentList attachments={intervention.attachments} />}
+        {pendingFiles.length > 0 && (
+          <ul className="pending-files small">
+            {pendingFiles.map((file, index) => (
+              <li key={`${file.name}-${index}`}>
+                {file.name}{' '}
+                <button type="button" className="link-button danger small" onClick={() => setPendingFiles((current) => current.filter((_, i) => i !== index))}>
+                  Retirer
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <FilePicker
+          disabled={upload.isPending}
+          onFiles={(files) => {
+            if (intervention) {
+              upload.mutate({ interventionId: intervention.id, files });
+            } else {
+              setPendingFiles((current) => [...current, ...files]);
+            }
+          }}
+        />
+        {upload.isPending && <p className="muted small">Envoi en cours…</p>}
+        {upload.isError && <ErrorMessage error={upload.error} />}
+        {!intervention && pendingFiles.length > 0 && <p className="muted small">Les fichiers seront envoyés à l'enregistrement.</p>}
+      </fieldset>
+
       {save.isError && !conflict && <ErrorMessage error={save.error} />}
       <div className="actions">
-        <button type="submit" className="button primary" disabled={save.isPending || costInvalid || mileageInvalid}>
+        <button type="submit" className="button primary" disabled={save.isPending || upload.isPending || costInvalid || mileageInvalid}>
           Enregistrer
         </button>
         <a className="button" href={`#/equipment/${equipment.id}`}>Annuler</a>

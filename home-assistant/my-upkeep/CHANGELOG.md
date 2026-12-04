@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.0.0
+
+Première version complète :
+
+- factures et photos jointes aux interventions, prises directement avec le téléphone ;
+- les photos sont réduites avant l'envoi, et la taille totale des pièces jointes est affichée dans les réglages.
+
 ## 0.5.0
 
 - Rappels sur le téléphone par l'application Home Assistant : chaque membre choisit son téléphone dans les réglages et peut envoyer une notification de test.

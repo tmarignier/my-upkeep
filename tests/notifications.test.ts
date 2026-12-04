@@ -108,7 +108,7 @@ describe('phone settings', () => {
 
 describe('settings', () => {
   it('lets only administrators change the daily run hour', async () => {
-    expect(await json<Settings>(send('GET', '/api/settings'))).toEqual({ dailyRunHour: 9, lastDailyRunOn: null });
+    expect(await json<Settings>(send('GET', '/api/settings'))).toEqual({ dailyRunHour: 9, lastDailyRunOn: null, attachmentsBytes: 0 });
     expect((await send('PUT', '/api/settings', { dailyRunHour: 7 }, PAUL)).status).toBe(403);
     expect(await json<Settings>(send('PUT', '/api/settings', { dailyRunHour: 7 }))).toMatchObject({ dailyRunHour: 7 });
     expect((await send('PUT', '/api/settings', { dailyRunHour: 24 })).status).toBe(400);
