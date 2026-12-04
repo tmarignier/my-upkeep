@@ -13,7 +13,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': `http://localhost:${process.env['PORT'] ?? '3001'}`,
+      // A plain '/api' prefix would also catch the client module /api.ts.
+      '^/api/': `http://localhost:${process.env['PORT'] ?? '3001'}`,
     },
   },
 });
