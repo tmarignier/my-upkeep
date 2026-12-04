@@ -1,0 +1,50 @@
+import { useEffect, useState } from 'react';
+
+export type Route =
+  | { name: 'dashboard' }
+  | { name: 'equipmentList' }
+  | { name: 'equipmentNew' }
+  | { name: 'equipment'; id: number }
+  | { name: 'equipmentEdit'; id: number }
+  | { name: 'notFound' };
+
+const patterns: [RegExp, (match: RegExpExecArray) => Route][] = [
+  [/^\/?$/, () => ({ name: 'dashboard' })],
+  [/^\/equipment$/, () => ({ name: 'equipmentList' })],
+  [/^\/equipment\/new$/, () => ({ name: 'equipmentNew' })],
+  [/^\/equipment\/(\d+)$/, (m) => ({ name: 'equipment', id: Number(m[1]) })],
+  [/^\/equipment\/(\d+)\/edit$/, (m) => ({ name: 'equipmentEdit', id: Number(m[1]) })],
+];
+
+export function parseHash(hash: string): Route {
+  const path = hash.replace(/^#/, '').split('?')[0] ?? '';
+  for (const [pattern, toRoute] of patterns) {
+    const match = pattern.exec(path);
+    if (match) {
+      return toRoute(match);
+    }
+  }
+  return { name: 'notFound' };
+}
+
+/** Query parameters after the hash path: #/path?key=value. */
+export function hashParams(): URLSearchParams {
+  return new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parseHash(window.location.hash));
+  useEffect(() => {
+    const onChange = () => {
+      setRoute(parseHash(window.location.hash));
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return route;
+}
+
+export function navigate(path: string): void {
+  window.location.hash = path;
+}
