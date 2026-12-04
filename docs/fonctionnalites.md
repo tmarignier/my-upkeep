@@ -2,15 +2,14 @@
 
 ## Première version
 
-### 0. Comptes de la famille
+### 0. Membres de la famille
 
-Repris de garde-manger, à l'identique :
+Les comptes sont ceux de Home Assistant :
 
-- Chaque membre de la famille a son compte (nom et mot de passe).
-- Le premier compte créé est administrateur et crée les comptes des autres membres.
-- Chacun peut changer son mot de passe ; l'administrateur peut le réinitialiser.
+- Chaque membre de la famille se sert de son compte Home Assistant ; my-upkeep le reconnaît sans connexion supplémentaire.
+- Les administrateurs sont désignés dans les options de l'add-on.
 - Tous les membres partagent les mêmes équipements et voient les modifications des autres, avec le nom de la personne qui a saisi chaque intervention et chaque relevé.
-- Utilisable sur iPhone (avec ajout possible à l'écran d'accueil) et sur ordinateur.
+- L'application s'ouvre depuis Home Assistant : sur iPhone dans l'application Home Assistant, sur ordinateur dans le navigateur.
 
 ### 1. Équipements
 

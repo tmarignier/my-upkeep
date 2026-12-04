@@ -2,20 +2,20 @@
 
 ## Objectifs
 
-- **Même socle que garde-manger** : mêmes choix techniques, mêmes conventions, même façon d'installer et de publier. Ce qui a été appris sur garde-manger sert ici tel quel.
+- **Même maison que garde-manger, autre socle** : même façon d'installer et de publier l'add-on, mêmes conventions de code, mais une stack technique propre, appuyée sur des bibliothèques éprouvées plutôt que sur du code maison.
 - **TypeScript partout** : serveur, interface et tests.
 - **Code en anglais** : noms, fichiers, routes, tables et commentaires. L'interface reste en français pour la famille.
-- **Dépendances minimales** : on part de ce que fournissent le navigateur et Node.js, et chaque bibliothèque ajoutée doit être justifiée.
-- **Partagée** : tous les membres de la famille voient et modifient les mêmes équipements.
+- **Peu de dépendances, mais pas de roue réinventée** : serveur HTTP, accès à la base, validation et interface reposent sur des bibliothèques simples et largement utilisées ; chacune est justifiée.
+- **Partagée** : tous les membres de la famille voient et modifient les mêmes équipements, avec leur compte Home Assistant.
 - **Appuyée sur Home Assistant** pour ce qu'il sait déjà faire : notifications sur les téléphones et agendas.
 
 ## Vue d'ensemble
 
 ```
- iPhone (Safari ou        ┐            Serveur Home Assistant OS (maison)
- application HA)          │   ┌───────────────────────────────────────────────┐
-                          ├──►│ Add-on my-upkeep                              │
- Ordinateur (navigateur)  ┘   │   Serveur Node.js ──► SQLite (my-upkeep.db)   │
+ iPhone (application HA)  ┐            Serveur Home Assistant OS (maison)
+                          │   ┌───────────────────────────────────────────────┐
+ Ordinateur (Home         ├──►│ Ingress ──► Add-on my-upkeep                  │
+ Assistant, navigateur)   ┘   │   Serveur Node.js ──► SQLite (my-upkeep.db)   │
                               │        │          └─► pièces jointes (/data)  │
                               │        │ API REST de Home Assistant           │
                               │        ▼ (via le Supervisor)                  │
@@ -29,64 +29,79 @@
 
 ## Choix techniques
 
-Identiques à garde-manger (voir son `docs/architecture.md` pour le détail des raisons) :
-
 | Sujet | Choix |
 |---|---|
-| Langage | TypeScript, en mode strict, exécuté directement par Node.js (suppression des types) |
-| Interface | HTML, CSS et TypeScript sans framework, compilé par `tsc` vers `public/js/` |
+| Langage | TypeScript, en mode strict ; Node.js exécute directement les fichiers `.ts` du serveur (suppression des types) |
+| Serveur | Node.js 24 (LTS), [Hono](https://hono.dev) avec l'adaptateur `@hono/node-server` |
+| Validation | [Zod](https://zod.dev), branché sur Hono par `@hono/zod-validator` ; schémas partagés dans `shared/` |
+| Base de données | SQLite via [better-sqlite3](https://github.com/WiseLibs/better-sqlite3), en mode WAL, tables `STRICT` |
+| Requêtes et migrations | [Kysely](https://kysely.dev), constructeur de requêtes typé, et son `Migrator` |
+| Interface | [React](https://react.dev), compilée par [Vite](https://vite.dev) vers `public/` ; chargement des données avec TanStack Query et le client typé de Hono (`hc`) |
 | Mise en page | CSS responsive, pensée d'abord pour le mobile |
-| Installation sur iPhone | Manifeste web et icônes (ajout à l'écran d'accueil) |
-| Serveur | Node.js 24 (LTS), module intégré `node:http` |
-| Base de données | SQLite via `node:sqlite`, en mode WAL, tables `STRICT` |
-| Tests | `node:test`, tests en TypeScript |
+| Comptes | Utilisateurs de Home Assistant, transmis par l'ingress (voir [Utilisateurs et sécurité](#utilisateurs-et-sécurité)) |
+| Tests | [Vitest](https://vitest.dev), pour le serveur et l'interface |
 | Vérification des types | `tsc --noEmit` |
-| Installation | Add-on Home Assistant, distribué par ce dépôt |
+| Installation | Add-on Home Assistant, distribué par ce dépôt, accessible uniquement par l'ingress |
 
-Différences avec garde-manger :
+Ce qui reste comme garde-manger : la publication de l'add-on (image sur `ghcr.io`, workflows, versions, `CHANGELOG.md`), l'organisation de la documentation et les conventions de code. Ce qui change : tout le reste. Pas de code copié depuis garde-manger ; seuls `Dockerfile`, `repository.yaml` et les workflows de publication servent de modèle à l'étape 5.
 
-- **Port 3001** au lieu de 3000, pour que les deux add-ons cohabitent sur le même serveur.
-- **Fichiers envoyés** (pièces jointes), stockés à côté de la base.
-- **Appels à Home Assistant** (notifications, agendas) et **tâche quotidienne**.
+Pourquoi ces choix :
 
-### Code repris de garde-manger
-
-Le serveur HTTP, le routeur, la base et ses migrations, les comptes, les sessions et les écrans de connexion sont **copiés** depuis garde-manger au démarrage du projet, puis vivent leur vie. Pas de bibliothèque commune pour l'instant : deux applications ne justifient pas un paquet partagé à publier et versionner. À reconsidérer si une troisième application arrive.
+- **Hono** plutôt qu'un serveur `node:http` écrit à la main : routes typées, middlewares fournis (fichiers statiques, en-têtes de sécurité, limite de taille de corps), aucune dépendance indirecte, et des tests d'API sans ouvrir de port (`app.request()`). Plus simple que Fastify pour une petite API familiale.
+- **Kysely** plutôt qu'un ORM : on écrit toujours du SQL lisible, mais chaque colonne et chaque résultat est vérifié par TypeScript. Drizzle a été écarté pour garder le SQL au premier plan et éviter un outil de génération à côté.
+- **better-sqlite3** plutôt que `node:sqlite` : pilote le plus utilisé de Node.js, pris en charge officiellement par Kysely ; `node:sqlite` est encore en cours de stabilisation dans Node.js 24. Coût : un module natif, avec des binaires précompilés pour l'image Alpine.
+- **React et Vite** plutôt que du TypeScript sans framework : les écrans riches (fiche d'un équipement, plan d'entretien, historique filtré) s'écrivent beaucoup plus vite avec des composants, et Vite recharge l'interface à chaud en développement.
+- **Zod** : un schéma décrit une fois chaque corps de requête et chaque réponse de Home Assistant, et en déduit le type TypeScript.
 
 ## Politique de dépendances
 
-Celle de garde-manger : aucune dépendance d'exécution au départ. Une bibliothèque peut être ajoutée si elle évite d'écrire et de maintenir une quantité significative de code, si elle est stable et largement utilisée, et si elle apporte peu de dépendances indirectes. Chaque ajout est noté ici avec sa raison.
+Peu de dépendances, mais pas de code maison là où une bibliothèque fiable existe. Une bibliothèque est ajoutée si elle évite d'écrire et de maintenir une quantité significative de code, si elle est stable, maintenue et largement utilisée, et si elle apporte peu de dépendances indirectes. Chaque ajout est noté ici avec sa raison, dans la même pull request.
 
-Dépendances actuelles :
+Dépendances d'exécution :
 
-| Bibliothèque | Type | Raison |
-|---|---|---|
-| `typescript` | développement | Vérification des types et compilation de l'interface. |
-| `@types/node` | développement | Types des modules intégrés de Node.js. |
+| Bibliothèque | Raison |
+|---|---|
+| `hono`, `@hono/node-server` | Serveur HTTP, routes, middlewares, client typé pour l'interface |
+| `zod`, `@hono/zod-validator` | Validation des données venues de l'extérieur, types déduits |
+| `better-sqlite3` | Pilote SQLite |
+| `kysely` | Requêtes typées et migrations |
+| `react`, `react-dom` | Interface |
+| `@tanstack/react-query` | Chargement, cache et mise à jour des données dans l'interface |
 
-Pas de bibliothèque pour les appels à Home Assistant (`fetch` intégré), ni pour les envois de fichiers (corps de requête brut, voir [Pièces jointes](#pièces-jointes)), ni pour les dates (fonctions maison testées, voir [Calcul des échéances](#calcul-des-échéances)).
+Dépendances de développement :
+
+| Bibliothèque | Raison |
+|---|---|
+| `typescript` | Vérification des types |
+| `@types/node`, `@types/react`, `@types/react-dom`, `@types/better-sqlite3` | Types |
+| `vite`, `@vitejs/plugin-react` | Compilation et rechargement à chaud de l'interface |
+| `vitest` | Tests |
+
+Pas de bibliothèque pour les appels à Home Assistant (`fetch` intégré), ni pour les dates (fonctions maison testées, voir [Calcul des échéances](#calcul-des-échéances)), ni pour le routage de l'interface au départ (quelques écrans, routage par le fragment d'URL).
 
 ## Utilisateurs et sécurité
 
-Repris de garde-manger, à l'identique : comptes locaux (nom et mot de passe), premier compte administrateur, mots de passe hachés avec `scrypt`, sessions de 90 jours en base (empreinte SHA-256 du jeton), cookie `HttpOnly` et `SameSite=Strict` limité au préfixe de l'ingress, requêtes d'écriture en JSON obligatoire (415 sinon), pas d'inscription libre ni de récupération par e-mail.
+my-upkeep ne gère ni mot de passe ni session : la famille utilise ses comptes Home Assistant.
 
-Ajouts :
-
+- **Identité** : quand une requête passe par l'ingress, le Supervisor de Home Assistant ajoute les en-têtes `X-Remote-User-Id`, `X-Remote-User-Name` (identifiant de connexion) et `X-Remote-User-Display-Name` de la personne connectée. Un middleware Hono les lit, crée ou met à jour la ligne `users` correspondante et rend l'utilisateur disponible pour la requête. Sans ces en-têtes, l'API répond 401.
+- **Accès uniquement par l'ingress** : l'add-on n'expose aucun port. Le serveur n'accepte que les requêtes venant du Supervisor (adresse `172.30.32.2`) ; toute autre origine reçoit 403. Sans cette règle, n'importe qui sur le réseau pourrait forger les en-têtes d'identité.
+- **Administrateurs** : la liste des administrateurs est une option de l'add-on (`admins`, liste d'identifiants de connexion Home Assistant), lue au démarrage dans `/data/options.json`. Les administrateurs règlent l'agenda cible et l'heure de la tâche quotidienne, et gèrent les modèles de plan.
+- **En développement** : hors add-on (sans `SUPERVISOR_TOKEN`), la variable `DEV_USER` simule l'utilisateur connecté et `ADMINS` remplace l'option de l'add-on. `DEV_USER` est ignorée dans l'add-on.
+- **Requêtes d'écriture** en JSON obligatoire (415 sinon), pour se protéger des requêtes venues d'autres sites.
 - Le **jeton du Supervisor** (`SUPERVISOR_TOKEN`) ne quitte jamais le serveur : l'interface ne parle qu'à l'API de my-upkeep, qui appelle Home Assistant.
-- Les **réglages Home Assistant** (agenda cible, heure de la tâche quotidienne) sont réservés à l'administrateur. Chaque membre choisit seulement son propre téléphone pour les notifications.
+- Chaque membre choisit seulement son propre téléphone pour les notifications.
 - Les **envois de fichiers** font exception à la règle du JSON : ils exigent l'en-tête `X-My-Upkeep-Upload: 1`, qu'un autre site ne peut pas ajouter sans autorisation préalable du navigateur (CORS).
+- Conséquence assumée : my-upkeep s'ouvre seulement depuis Home Assistant (application sur iPhone, navigateur sur ordinateur), pas directement dans Safari ni comme application autonome sur l'écran d'accueil.
 
 ## Modèle de données
 
 Les noms des tables et colonnes sont en anglais, en `snake_case`. Dates de jour au format `YYYY-MM-DD`, instants en ISO 8601 UTC, booléens en `0`/`1`, montants en **centimes** (entiers), kilométrages en **km entiers**.
 
 ```
-users                     comptes de la famille (repris de garde-manger)
-  id, name, name_key (unique), password_hash, is_admin, created_at,
+users                     membres de la famille, créés à leur première visite
+  id, ha_user_id (unique, X-Remote-User-Id), username (X-Remote-User-Name),
+  display_name, created_at, last_seen_at,
   notify_service (service de notification Home Assistant choisi, ex. 'mobile_app_iphone_de_lea', optionnel)
-
-sessions                  sessions de connexion (repris de garde-manger)
-  id, user_id, expires_at
 
 equipment                 véhicules et équipements suivis
   id, name, name_key (unique), kind (type, voir ci-dessous),
@@ -161,7 +176,7 @@ Les modèles fournis sont insérés par une migration, avec `is_builtin = 1`. L'
 
 ### Migrations
 
-Comme garde-manger : scripts SQL numérotés appliqués au démarrage par `server/database.ts`, version dans `PRAGMA user_version`, une transaction par migration, une migration publiée n'est jamais modifiée.
+Migrations en TypeScript dans `server/migrations/` (`001-initial.ts`, `002-…`), chacune avec une fonction `up` écrite avec Kysely, appliquées au démarrage par le `Migrator` de Kysely (suivi dans la table `kysely_migration`). Une migration publiée n'est jamais modifiée. Le type de chaque table (`server/db-schema.ts`) est écrit à la main et mis à jour avec la migration qui la change.
 
 ## Calcul des échéances
 
@@ -227,10 +242,10 @@ Un minuteur interne vérifie toutes les 15 minutes si la tâche du jour a été 
 
 ## API
 
-Routes reprises de garde-manger : `GET /api/health`, `GET /api/session`, `POST /api/setup`, `POST /api/login`, `POST /api/logout`, `PUT /api/me/password`, `GET|POST /api/users`, `PUT|DELETE /api/users/:id`.
-
 | Méthode | Chemin | Rôle |
 |---|---|---|
+| `GET` | `/api/health` | État du serveur (sans utilisateur) |
+| `GET` | `/api/me` | Utilisateur connecté : nom affiché, administrateur ou non, téléphone choisi |
 | `GET` | `/api/dashboard` | Tâches en retard et bientôt dues, tous équipements confondus, triées par urgence |
 | `GET` / `POST` | `/api/equipment` | Lister (`?archived=1` pour les archivés) ou ajouter des équipements ; l'ajout peut appliquer un modèle (`templateId`) |
 | `GET` / `PUT` / `DELETE` | `/api/equipment/:id` | Fiche (avec tâches et états), modification, suppression |
@@ -252,15 +267,20 @@ Routes reprises de garde-manger : `GET /api/health`, `GET /api/session`, `POST /
 | `POST` | `/api/me/notify-test` | Envoyer une notification de test sur son téléphone |
 | `GET` / `PUT` | `/api/settings` | Agenda cible et heure de la tâche quotidienne (administrateur) |
 
-Toutes les routes exigent une session valide, sauf celles marquées « sans connexion » dans garde-manger. Les messages d'erreur de l'API sont en anglais ; l'interface affiche ses propres messages en français.
+Toutes les routes exigent un utilisateur identifié par l'ingress, sauf `/api/health`. Les corps de requête sont validés par des schémas Zod. Les messages d'erreur de l'API sont en anglais ; l'interface affiche ses propres messages en français.
 
 ## Organisation du code
 
 ```
 server/
-  index.ts, server.ts, router.ts, routes.ts, http.ts, static.ts   repris de garde-manger
-  database.ts             SQLite, tables, migrations, transactions
-  auth.ts, users.ts, account-routes.ts                            repris de garde-manger
+  index.ts                démarrage : configuration, base, migrations, serveur, tâche quotidienne
+  app.ts                  application Hono : middlewares, montage des routes, fichiers statiques
+  config.ts               variables d'environnement et options de l'add-on
+  database.ts             connexion better-sqlite3 + Kysely, transactions
+  db-schema.ts            types des tables pour Kysely
+  migrations/             migrations numérotées
+  auth.ts                 identité par l'ingress, contrôle de l'origine, administrateurs
+  users.ts
   equipment.ts            équipements et relevés en base
   equipment-routes.ts
   tasks.ts                tâches d'entretien et modèles en base
@@ -274,34 +294,40 @@ server/
   daily-run.ts            tâche quotidienne : notifications et agenda
   settings.ts
 client/
-  app.ts, api.ts, dom.ts, format.ts
-  views/                  installation, connexion, comptes, tableau de bord,
-                          équipements, fiche équipement, intervention, modèles, réglages
+  index.html, main.tsx, app.tsx, api.ts (client Hono typé), format.ts, style.css
+  views/                  tableau de bord, équipements, fiche équipement,
+                          intervention, modèles, réglages
+  components/             composants réutilisables
   image-resize.ts         réduction des photos avant l'envoi
 shared/
-  types.ts                types partagés
   equipment.ts            types et familles d'équipement
+  schemas.ts              schémas Zod partagés (corps de requête, réponses)
   schedule-rules.ts       règles communes (validation des périodicités, formats)
-public/                   index.html, style.css, manifest.webmanifest, icônes
-tests/                    *.test.ts
+public/                   interface compilée par Vite (non versionné)
+tests/                    *.test.ts, *.test.tsx
 home-assistant/my-upkeep/ config.yaml, DOCS.md, CHANGELOG.md, icon.png
-repository.yaml, Dockerfile, .github/workflows/ (ci.yml, release.yml)
+repository.yaml, Dockerfile, vite.config.ts, .github/workflows/ (ci.yml, release.yml)
 ```
+
+En développement, `npm run dev` lance le serveur Hono (port 3001, `node --watch`) et le serveur de Vite (port 5173) qui recharge l'interface à chaud et relaie `api/` vers Hono. Vite compile avec `base: './'` pour que les chemins restent relatifs derrière l'ingress.
 
 ## Hébergement
 
-Comme garde-manger : add-on Home Assistant distribué par ce dépôt (public), image publiée sur `ghcr.io/tmarignier/{arch}-my-upkeep` pour `amd64` et `aarch64`, données dans `/data` (base et pièces jointes), sauvegarde à froid (`backup: cold`), ingress dans le menu latéral et port direct sur le réseau local, accès depuis l'extérieur par Tailscale.
+Comme garde-manger pour la publication : add-on Home Assistant distribué par ce dépôt (public), image `node:24-alpine` publiée sur `ghcr.io/tmarignier/{arch}-my-upkeep` pour `amd64` et `aarch64`, données dans `/data` (base et pièces jointes), sauvegarde à froid (`backup: cold`). Différence : accès **uniquement par l'ingress**, dans le menu latéral et l'application Home Assistant, sans port direct sur le réseau local ; depuis l'extérieur, par l'accès habituel à Home Assistant (Tailscale).
 
 Points propres à my-upkeep dans `config.yaml` :
 
 ```yaml
 slug: my_upkeep
+ingress: true
 ingress_port: 3001
-ports:
-  3001/tcp: 3001
 panel_icon: mdi:wrench-clock
 homeassistant_api: true
 backup: cold
+options:
+  admins: []
+schema:
+  admins: [str]
 ```
 
 Les pièces jointes étant dans `/data`, elles sont incluses dans les sauvegardes de Home Assistant. La réduction des photos limite leur poids ; la taille du dossier est affichée dans les réglages pour la surveiller.
