@@ -1,4 +1,5 @@
 import type { Db } from './database.ts';
+import { lastDoneByTask } from './interventions.ts';
 import type { MaintenanceTaskRow } from './db-schema.ts';
 import { computeSchedule, compareUrgency, type LastDone, type ReadingPoint } from './schedule.ts';
 import { isEquipmentKind } from '../shared/equipment.ts';
@@ -6,14 +7,6 @@ import { toLocalIsoDate } from '../shared/dates.ts';
 import type { DashboardItem, MaintenanceTask, TaskValues, Template } from '../shared/schemas.ts';
 
 export type LastDoneRecord = LastDone & { interventionId: number };
-
-/**
- * Latest intervention covering each task. Interventions arrive with step 5 of
- * the plan; until then, no task has been done.
- */
-export async function loadLastDone(_db: Db, _taskIds: number[]): Promise<Map<number, LastDoneRecord>> {
-  return new Map();
-}
 
 async function loadReadings(db: Db, equipmentIds: number[]): Promise<Map<number, ReadingPoint[]>> {
   const result = new Map<number, ReadingPoint[]>();
@@ -43,7 +36,7 @@ async function withSchedules(
   today: string,
 ): Promise<MaintenanceTask[]> {
   const readings = await loadReadings(db, equipment.map((e) => e.id));
-  const lastDone = await loadLastDone(db, rows.map((row) => row.id));
+  const lastDone = await lastDoneByTask(db, rows.map((row) => row.id));
   const inService = new Map(equipment.map((e) => [e.id, e.in_service_on]));
   return rows.map((row) => {
     const done = lastDone.get(row.id) ?? null;

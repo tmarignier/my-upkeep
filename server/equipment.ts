@@ -42,6 +42,7 @@ function readingsQuery(db: Db) {
       'r.mileage',
       'u.display_name as userName',
       'r.created_at as createdAt',
+      'r.intervention_id as interventionId',
     ])
     .orderBy('r.read_on', 'desc')
     .orderBy('r.mileage', 'desc')
@@ -51,7 +52,7 @@ function readingsQuery(db: Db) {
 /** Readings of an equipment, most recent first. */
 export async function listReadings(db: Db, equipmentId: number): Promise<ReadingRecord[]> {
   const rows = await readingsQuery(db).where('r.equipment_id', '=', equipmentId).execute();
-  return rows.map((row) => ({ ...row, interventionId: null }));
+  return rows;
 }
 
 async function lastReadings(db: Db, equipmentIds: number[]): Promise<Map<number, Reading>> {
@@ -62,7 +63,7 @@ async function lastReadings(db: Db, equipmentIds: number[]): Promise<Map<number,
   const rows = await readingsQuery(db).where('r.equipment_id', 'in', equipmentIds).execute();
   for (const row of rows) {
     if (!result.has(row.equipmentId)) {
-      result.set(row.equipmentId, { ...row, interventionId: null });
+      result.set(row.equipmentId, row);
     }
   }
   return result;
@@ -189,6 +190,10 @@ export async function insertReading(
     .returning('id')
     .executeTakeFirstOrThrow();
   return row.id;
+}
+
+export async function getReadingRow(db: Db, id: number) {
+  return db.selectFrom('mileage_readings').selectAll().where('id', '=', id).executeTakeFirst();
 }
 
 export async function deleteReading(db: Db, id: number): Promise<boolean> {

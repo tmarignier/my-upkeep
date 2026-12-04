@@ -198,3 +198,9 @@ textarea { resize: vertical; }
 .template-tasks li { padding: 0.3rem 0; }
 .radio-row { display: flex; gap: 1rem; flex-wrap: wrap; }
 details summary { cursor: pointer; color: var(--color-primary); }
+
+.part-row { display: grid; grid-template-columns: 2fr 1.5fr 1fr auto; gap: 0.4rem; align-items: center; margin-bottom: 0.5rem; }
+@media (max-width: 30rem) {
+  .part-row { grid-template-columns: 1fr 1fr; }
+  .part-row > input:first-child { grid-column: 1 / -1; }
+}

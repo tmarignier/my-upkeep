@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { daysBetween } from '../../shared/dates.ts';
-import type { Equipment } from '../../shared/schemas.ts';
+import type { Equipment, EquipmentDetail } from '../../shared/schemas.ts';
+import { History } from '../components/history.tsx';
 import { TaskList } from '../components/task-list.tsx';
 import { ReadingForm } from '../components/reading-form.tsx';
 import { ErrorMessage, Loading } from '../components/states.tsx';
@@ -11,7 +12,7 @@ import { navigate } from '../router.ts';
 
 const READING_REMINDER_DAYS = 60;
 
-function Readings({ equipment }: { equipment: Equipment }) {
+function Readings({ equipment }: { equipment: EquipmentDetail }) {
   const [showAll, setShowAll] = useState(false);
   const readings = useReadings(equipment.id, showAll);
   const deleteReading = useDeleteReading();
@@ -152,6 +153,7 @@ export function EquipmentView({ id }: { id: number }) {
       {data.archivedAt && <p className="notice">Archivé : cet équipement n'apparaît plus dans les échéances.</p>}
       {data.hasOdometer && <Readings equipment={data} />}
       <TaskList equipment={data} />
+      <History equipment={data} />
       <Information equipment={data} />
       <Actions equipment={data} />
     </section>

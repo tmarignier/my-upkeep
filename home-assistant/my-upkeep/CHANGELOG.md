@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.4.0
+
+- Noter une intervention : date, kilométrage, tâches du plan réalisées, coût, prestataire, pièces et consommables.
+- Les échéances des tâches réalisées repartent de l'intervention.
+- Historique de chaque équipement, avec le total des coûts par année.
+- Les pièces déjà utilisées sur l'équipement sont proposées à la saisie.
+
 ## 0.3.0
 
 - Plan d'entretien de chaque équipement : tâches à refaire tous les N mois et/ou tous les N km, ou une seule fois à une date ou un kilométrage.

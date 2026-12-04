@@ -146,3 +146,46 @@ export type Template = {
   isBuiltin: boolean;
   tasks: TemplateTask[];
 };
+
+export const partInputSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  reference: optionalText(120),
+  quantity: optionalText(40),
+});
+export type PartInput = z.input<typeof partInputSchema>;
+export type Part = z.output<typeof partInputSchema>;
+
+export const interventionInputSchema = z.object({
+  doneOn: isoDateSchema,
+  mileage: optionalMileage,
+  description: z.string().trim().min(1).max(2000),
+  taskIds: z.array(z.number().int().positive()).max(50).default([]),
+  costCents: z.number().int().min(0).max(100_000_000).nullish().transform((value) => value ?? null),
+  provider: optionalText(120),
+  parts: z.array(partInputSchema).max(50).default([]),
+  /** Accepts a mileage lower than an earlier reading (odometer replaced, typing error). */
+  correction: z.boolean().optional().default(false),
+});
+export type InterventionInput = z.input<typeof interventionInputSchema>;
+export type InterventionValues = z.output<typeof interventionInputSchema>;
+
+export type Intervention = {
+  id: number;
+  equipmentId: number;
+  doneOn: string;
+  mileage: number | null;
+  description: string;
+  costCents: number | null;
+  provider: string | null;
+  userName: string | null;
+  tasks: { id: number; name: string }[];
+  parts: Part[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type InterventionHistory = {
+  interventions: Intervention[];
+  /** Total cost per year, most recent year first. */
+  yearlyCosts: { year: string; costCents: number; count: number }[];
+};
