@@ -3,7 +3,7 @@ import { addDays } from '../../shared/dates.ts';
 import type { EquipmentDetail, MaintenanceTask } from '../../shared/schemas.ts';
 import { formatDate, formatDateShort, formatMileage, todayIso } from '../format.ts';
 import { useDeleteTask, useSnoozeTask } from '../queries.ts';
-import { describeDue, describeInterval, remainingText } from '../schedule-text.ts';
+import { describeDue, describeInterval, remainingText } from '../../shared/schedule-text.ts';
 import { ErrorMessage } from './states.tsx';
 import { StatusBadge } from './status-badge.tsx';
 

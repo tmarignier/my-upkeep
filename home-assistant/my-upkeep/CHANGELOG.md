@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.5.0
+
+- Rappels sur le téléphone par l'application Home Assistant : chaque membre choisit son téléphone dans les réglages et peut envoyer une notification de test.
+- Une fois par jour (9 h par défaut, réglable par un administrateur), une notification pour chaque tâche qui passe à « bientôt » ou « en retard ».
+
 ## 0.4.0
 
 - Noter une intervention : date, kilométrage, tâches du plan réalisées, coût, prestataire, pièces et consommables.

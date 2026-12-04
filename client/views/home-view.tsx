@@ -3,7 +3,7 @@ import { ErrorMessage, Loading } from '../components/states.tsx';
 import { StatusBadge } from '../components/status-badge.tsx';
 import { todayIso } from '../format.ts';
 import { useDashboard } from '../queries.ts';
-import { describeDue, remainingText } from '../schedule-text.ts';
+import { describeDue, remainingText } from '../../shared/schedule-text.ts';
 
 function DashboardRow({ item, today }: { item: DashboardItem; today: string }) {
   const { equipment, task } = item;
@@ -44,6 +44,9 @@ export function HomeView({ me }: { me: MeResponse }) {
   return (
     <section>
       <p className="muted greeting">Bonjour {me.displayName}</p>
+      {!me.notifyService && (
+        <p className="small"><a href="#/settings">Choisir un téléphone</a> pour recevoir les rappels.</p>
+      )}
       <h1>À faire</h1>
       {dashboard.isPending && <Loading />}
       {dashboard.isError && <ErrorMessage error={dashboard.error} />}

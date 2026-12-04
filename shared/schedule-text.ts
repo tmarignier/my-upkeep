@@ -1,6 +1,7 @@
-import type { TaskSchedule, TaskStatus } from '../shared/schedule.ts';
-import type { MaintenanceTask } from '../shared/schemas.ts';
+// French texts describing due dates, shared by the interface and the notifications.
 import { formatDateShort, formatMileage, formatNumber } from './format.ts';
+import type { TaskSchedule, TaskStatus } from './schedule.ts';
+import type { MaintenanceTask } from './schemas.ts';
 
 export const STATUS_LABELS: Record<TaskStatus, string> = {
   overdue: 'En retard',

@@ -204,3 +204,9 @@ details summary { cursor: pointer; color: var(--color-primary); }
   .part-row { grid-template-columns: 1fr 1fr; }
   .part-row > input:first-child { grid-column: 1 / -1; }
 }
+
+.card .actions { margin-top: 0.6rem; }
+@media (max-width: 30rem) {
+  .app-header { padding: 0.6rem 0.5rem; }
+  .nav-link { padding: 0.4rem 0.6rem; font-size: 0.95rem; }
+}

@@ -189,3 +189,23 @@ export type InterventionHistory = {
   /** Total cost per year, most recent year first. */
   yearlyCosts: { year: string; costCents: number; count: number }[];
 };
+
+export const notifyServiceInputSchema = z.object({
+  service: z.string().regex(/^mobile_app_[a-z0-9_]+$/).nullable(),
+});
+
+export const settingsInputSchema = z.object({
+  dailyRunHour: z.number().int().min(0).max(23),
+});
+
+export type Settings = {
+  dailyRunHour: number;
+  lastDailyRunOn: string | null;
+};
+
+export type HomeAssistantStatus = {
+  enabled: boolean;
+  /** Home Assistant could not be reached. */
+  error: boolean;
+  phones: { service: string; name: string }[];
+};

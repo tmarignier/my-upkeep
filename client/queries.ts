@@ -5,6 +5,8 @@ import type { EquipmentInput, InterventionInput, NewEquipmentInput, ReadingInput
 export const keys = {
   dashboard: ['dashboard'] as const,
   templates: ['templates'] as const,
+  homeAssistant: ['home-assistant'] as const,
+  settings: ['settings'] as const,
   equipmentList: (archived: boolean) => ['equipment', 'list', archived] as const,
   equipment: (id: number) => ['equipment', id] as const,
   readings: (id: number) => ['equipment', id, 'readings'] as const,
@@ -167,4 +169,32 @@ export function useDeleteIntervention() {
       return queryClient.invalidateQueries();
     },
   });
+}
+
+export function useHomeAssistantStatus() {
+  return useQuery({ queryKey: keys.homeAssistant, queryFn: () => unwrap(api['home-assistant'].status.$get()) });
+}
+
+export function useSettings() {
+  return useQuery({ queryKey: keys.settings, queryFn: () => unwrap(api.settings.$get()) });
+}
+
+export function useSaveSettings() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (dailyRunHour: number) => unwrap(api.settings.$put({ json: { dailyRunHour } })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSetNotifyService() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (service: string | null) => unwrap(api.me['notify-service'].$put({ json: { service } })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useNotifyTest() {
+  return useMutation({ mutationFn: () => unwrap(api.me['notify-test'].$post({ json: {} })) });
 }
