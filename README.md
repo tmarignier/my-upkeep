@@ -1,6 +1,6 @@
 # my-upkeep
 
-Application web pour suivre l'entretien des véhicules et des équipements de la maison : ce qui a été fait, ce qu'il faudra faire, et quand. Utilisable sur iPhone et sur ordinateur, par toute la famille.
+Application web pour suivre l'entretien des véhicules et des équipements de la maison : ce qui a été fait, ce qu'il faudra faire, et quand. Utilisable depuis Home Assistant, sur iPhone et sur ordinateur, par toute la famille.
 
 ## État du projet
 
@@ -15,9 +15,9 @@ npm install
 npm run dev
 ```
 
-L'application est alors disponible sur <http://localhost:3001>. Les données sont enregistrées dans `data/my-upkeep.db` et les pièces jointes dans `data/attachments/`.
+L'application est alors disponible sur <http://localhost:5173>, avec un utilisateur simulé (`DEV_USER`, administrateur). Les données sont enregistrées dans `data/my-upkeep.db` et les pièces jointes dans `data/attachments/`.
 
-Au premier lancement, l'application demande de créer le premier compte, qui devient administrateur. Il crée ensuite les comptes des autres membres de la famille.
+Dans Home Assistant, il n'y a pas de comptes à créer : chaque membre de la famille utilise son compte Home Assistant, et les administrateurs sont désignés dans les options de l'add-on.
 
 ## Installer
 

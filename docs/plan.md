@@ -2,17 +2,19 @@
 
 La première version est construite en huit étapes. Chacune aboutit à quelque chose qui fonctionne et qui est testé, et fait l'objet de sa propre pull request. L'application est installée à la maison dès l'étape 5, pour être utilisée avant d'ajouter les rappels.
 
-## Étape 1 : socle et comptes, repris de garde-manger
+## Étape 1 : socle et utilisateurs Home Assistant
 
-Objectif : une application qui démarre, avec les comptes de la famille.
+Objectif : une application qui démarre sur la nouvelle pile, et qui sait qui est connecté.
 
-- Copier depuis garde-manger : `package.json`, `tsconfig.json`, `tsconfig.client.json`, `.nvmrc`, le serveur HTTP (`server.ts`, `router.ts`, `http.ts`, `static.ts`), la base et ses migrations, les comptes et les sessions (`auth.ts`, `users.ts`, `account-routes.ts`), les écrans d'installation, de connexion, de compte et de gestion des comptes, et leurs tests.
-- Renommer : `garde-manger` devient `my-upkeep` (base `my-upkeep.db`), port par défaut 3001.
-- Retirer tout ce qui concerne les produits et les courses.
-- Nouvelle première migration : tables `users` et `sessions` seulement.
-- Écran d'accueil vide après connexion.
+- `package.json`, `tsconfig.json` (serveur) et configuration de l'interface, `vite.config.ts`, `.nvmrc`, avec les dépendances de la [politique de dépendances](architecture.md#politique-de-dépendances).
+- Serveur Hono : `server/app.ts`, `server/index.ts`, configuration (`server/config.ts`), fichiers statiques compilés, en-têtes de sécurité, JSON obligatoire pour les écritures, `GET /api/health`.
+- Base : better-sqlite3 + Kysely, mode WAL, `Migrator`, première migration avec la table `users` seulement, types dans `server/db-schema.ts`.
+- Identité : middleware qui lit les en-têtes `X-Remote-User-*`, refuse les requêtes qui ne viennent pas du Supervisor dans l'add-on, crée la ligne `users` à la première visite ; `DEV_USER` et `ADMINS` en développement ; `GET /api/me`.
+- Interface React + Vite : coquille de l'application, accueil « Bonjour Léa », chemins relatifs (`base: './'`), client Hono typé et TanStack Query.
+- `npm run dev` (Hono et Vite ensemble), `npm run build`, `npm start`, `npm test` (Vitest), `npm run typecheck`.
+- Intégration continue : typecheck et tests sur chaque pull request.
 
-Terminé quand : `npm run dev` lance l'application, l'administrateur crée un compte pour un autre membre qui se connecte, et `npm test` et `npm run typecheck` passent.
+Terminé quand : `npm run dev` affiche l'accueil avec le nom de l'utilisateur simulé, une requête sans en-têtes d'identité reçoit 401, `/api/me` indique si l'utilisateur est administrateur, et `npm test` et `npm run typecheck` passent.
 
 ## Étape 2 : équipements et relevés
 
@@ -54,13 +56,13 @@ Terminé quand : une vraie intervention est notée depuis le téléphone et l'é
 
 Objectif : l'application tourne en permanence sur le serveur Home Assistant, comme garde-manger.
 
-- Reprendre de garde-manger : `Dockerfile`, `repository.yaml`, dossier `home-assistant/my-upkeep/` (`config.yaml`, `DOCS.md`, `CHANGELOG.md`, icône), workflows `ci.yml` et `release.yml`, script `addon:local`, vérification de cohérence des versions.
-- Adapter `config.yaml` : slug `my_upkeep`, port 3001, icône du panneau, `backup: cold`.
-- Manifeste web et icônes pour l'écran d'accueil de l'iPhone.
+- Sur le modèle de garde-manger : `Dockerfile` (image `node:24-alpine`, dépendances de production seulement, module natif better-sqlite3), `repository.yaml`, dossier `home-assistant/my-upkeep/` (`config.yaml`, `DOCS.md`, `CHANGELOG.md`, icône), workflow `release.yml`, script `addon:local`, vérification de cohérence des versions.
+- `config.yaml` : slug `my_upkeep`, ingress seulement (aucun port exposé), icône du panneau, `backup: cold`, option `admins`.
+- Vérifier sur le vrai serveur les en-têtes `X-Remote-User-*` et l'adresse du Supervisor, depuis le navigateur et depuis l'application Home Assistant de l'iPhone.
 - Dépôt GitHub public et image publiée sur `ghcr.io`.
 - Guide d'installation (`docs/installation.md`) et guide de publication (`docs/publication.md`), sur le modèle de garde-manger.
 
-Terminé quand : l'add-on s'installe depuis la boutique de Home Assistant à côté de garde-manger, redémarre seul avec le serveur, survit à une restauration de sauvegarde, et la famille l'a sur ses téléphones.
+Terminé quand : l'add-on s'installe depuis la boutique de Home Assistant à côté de garde-manger, redémarre seul avec le serveur, survit à une restauration de sauvegarde, et chaque membre de la famille l'ouvre depuis l'application Home Assistant de son téléphone, sous son propre nom.
 
 ## Étape 6 : pièces jointes
 

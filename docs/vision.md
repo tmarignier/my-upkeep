@@ -26,7 +26,7 @@ Pour notre famille uniquement. Tous les membres partagent les mêmes équipement
 - **Saisie manuelle d'abord** : pas de lecture automatique de compteur ni de facture dans un premier temps.
 - **Partir de modèles** : un nouvel équipement reçoit un plan d'entretien type, qu'on ajuste à son carnet constructeur.
 - **Intégré à la maison** : l'application tourne sur Home Assistant, comme garde-manger, et s'appuie sur lui pour les notifications et l'agenda.
-- **Dépendances minimales** : du HTML, du CSS, du TypeScript et Node.js, comme garde-manger.
+- **Ne pas réinventer la roue** : TypeScript et SQLite, avec quelques bibliothèques éprouvées pour le serveur, la base et l'interface.
 
 ## Ce que l'application n'est pas (pour l'instant)
 

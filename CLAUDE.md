@@ -2,23 +2,24 @@
 
 Application web familiale de suivi de l'entretien des véhicules et des équipements de la maison, installée en add-on Home Assistant. Avant de coder, lire [docs/architecture.md](docs/architecture.md) et l'étape en cours du [plan](docs/plan.md).
 
-Le projet reprend le socle et les conventions de [garde-manger](https://github.com/tmarignier/garde-manger) (même auteur). En cas de doute sur une question technique que ce document ne tranche pas (serveur HTTP, sessions, ingress, add-on, publication), faire comme garde-manger.
+Le projet reprend les conventions et la publication de [garde-manger](https://github.com/tmarignier/garde-manger) (même auteur), mais pas son socle technique : my-upkeep s'appuie sur Hono, Kysely et React (voir les [choix techniques](docs/architecture.md#choix-techniques)). En cas de doute sur l'add-on ou la publication, faire comme garde-manger ; pour le reste, suivre la documentation des bibliothèques choisies.
 
 ## Environnement
 
 - **Node.js 24** (LTS). La version est fixée dans `.nvmrc` et dans `engines` du `package.json`.
-- **TypeScript** partout, en mode `strict`. Node.js exécute directement les fichiers `.ts` du serveur et des tests ; seul le code de `client/` est compilé, vers `public/js/`.
-- Dépendances : uniquement `typescript` et `@types/node` en développement. Toute nouvelle dépendance suit la [politique de dépendances](docs/architecture.md#politique-de-dépendances) et est ajoutée au tableau de ce document, dans la même pull request.
+- **TypeScript** partout, en mode `strict`. Node.js exécute directement les fichiers `.ts` du serveur ; le code de `client/` est compilé par Vite vers `public/`.
+- Pile : Hono (serveur), Zod (validation), better-sqlite3 et Kysely (base), React et TanStack Query (interface), Vite (build), Vitest (tests).
+- Toute nouvelle dépendance suit la [politique de dépendances](docs/architecture.md#politique-de-dépendances) et est ajoutée au tableau de ce document, dans la même pull request.
 
 ## Commandes
 
 | Commande | Rôle |
 |---|---|
 | `npm install` | Installer les dépendances de développement |
-| `npm run dev` | Compiler l'interface en continu et lancer le serveur avec rechargement automatique (`node --watch`) |
-| `npm run build` | Compiler l'interface vers `public/js/` |
+| `npm run dev` | Lancer le serveur avec rechargement automatique (`node --watch`, port 3001) et Vite (port 5173, rechargement à chaud de l'interface) |
+| `npm run build` | Compiler l'interface vers `public/` (`vite build`) |
 | `npm start` | Compiler l'interface puis lancer le serveur |
-| `npm test` | Lancer les tests (`node --test`) |
+| `npm test` | Lancer les tests (`vitest run`) |
 | `npm run typecheck` | Vérifier les types du serveur et de l'interface (`tsc --noEmit`) |
 | `npm run addon:local` | Préparer l'add-on Home Assistant local dans `dist/my-upkeep/` (à partir de l'étape 5) |
 
@@ -31,11 +32,14 @@ Avant chaque commit : `npm run typecheck` et `npm test` doivent passer. L'intég
 | `PORT` | `3001` | Port d'écoute (3000 est pris par garde-manger) |
 | `DATABASE_PATH` | `./data/my-upkeep.db` | Base SQLite (`/data/my-upkeep.db` dans l'add-on) |
 | `ATTACHMENTS_DIR` | `./data/attachments` | Pièces jointes (`/data/attachments` dans l'add-on) |
-| `SUPERVISOR_TOKEN` | fourni par Home Assistant | Jeton d'accès à l'API de Home Assistant dans l'add-on |
+| `SUPERVISOR_TOKEN` | fourni par Home Assistant | Jeton d'accès à l'API de Home Assistant dans l'add-on ; sa présence signale qu'on tourne dans l'add-on |
 | `HA_API_URL`, `HA_TOKEN` | absents | En développement, pour tester contre un vrai Home Assistant (jeton longue durée) |
+| `DEV_USER` | `dev` avec `npm run dev` | En développement seulement, identifiant de connexion de l'utilisateur simulé ; ignoré dans l'add-on |
+| `ADMINS` | `dev` avec `npm run dev` | En développement seulement, administrateurs séparés par des virgules ; dans l'add-on, c'est l'option `admins` |
 
+- Pas de comptes locaux : l'utilisateur vient des en-têtes `X-Remote-User-*` de l'ingress (voir [Utilisateurs et sécurité](docs/architecture.md#utilisateurs-et-sécurité)).
 - Sans `SUPERVISOR_TOKEN` ni `HA_TOKEN`, l'intégration à Home Assistant est désactivée, sans erreur.
-- Les dossiers `data/`, `public/js/` et `dist/` ne sont pas versionnés.
+- Les dossiers `data/`, `public/` et `dist/` ne sont pas versionnés.
 - L'interface utilise des chemins relatifs (`api/...`, jamais `/api/...`) pour fonctionner derrière l'ingress de Home Assistant.
 
 ## Versions
@@ -44,11 +48,11 @@ Comme garde-manger : une nouvelle version change, dans la même pull request, `p
 
 ## TypeScript
 
-- Options clés de `tsconfig.json` : `strict`, `noUncheckedIndexedAccess`, `erasableSyntaxOnly`, `verbatimModuleSyntax`, `allowImportingTsExtensions`, `module: nodenext`.
+- Options clés de `tsconfig.json` : `strict`, `noUncheckedIndexedAccess`, `erasableSyntaxOnly`, `verbatimModuleSyntax`, `allowImportingTsExtensions`, `module: nodenext` ; pour `client/`, `jsx: react-jsx` et `moduleResolution: bundler`.
 - Pas d'`enum`, de `namespace` ni de propriétés de paramètres de constructeur : utiliser des unions de chaînes et des objets `as const`.
-- Imports relatifs avec l'extension `.ts`. Imports de types avec `import type`.
-- Pas de `any`. Les données venant de l'extérieur (corps de requête, lignes SQLite, réponses de Home Assistant) sont typées `unknown` puis validées.
-- Les types partagés entre serveur et interface vivent dans `shared/`.
+- Imports relatifs avec l'extension `.ts` ou `.tsx`. Imports de types avec `import type`.
+- Pas de `any`. Les corps de requête et les réponses de Home Assistant sont validés par des schémas Zod ; les lignes SQLite sont typées par Kysely (`server/db-schema.ts`).
+- Les schémas et types partagés entre serveur et interface vivent dans `shared/` ; l'interface appelle l'API par le client typé de Hono.
 - Modules ES uniquement (`"type": "module"`).
 
 ## Langue
@@ -87,17 +91,18 @@ Vocabulaire du domaine, à utiliser partout pour rester cohérent :
 ## Style de code
 
 - Indentation de 2 espaces, guillemets simples, points-virgules.
-- `camelCase` pour les variables et fonctions (`computeTaskStatus`), `PascalCase` pour les types (`MaintenanceTask`), `kebab-case` pour les fichiers (`daily-run.ts`). Tables et colonnes SQLite en `snake_case` (`interval_km`).
+- `camelCase` pour les variables et fonctions (`computeTaskStatus`), `PascalCase` pour les types et les composants React (`MaintenanceTask`, `TaskList`), `kebab-case` pour les fichiers (`daily-run.ts`, `task-list.tsx`). Tables et colonnes SQLite en `snake_case` (`interval_km`).
+- Composants React en fonctions, avec hooks ; pas de composants en classes.
 - Fonctions courtes et pures dès que possible. La logique métier (calcul des échéances, rythme kilométrique, ajout de mois) ne dépend ni de HTTP, ni de SQLite, ni de l'horloge : la date du jour est toujours passée en paramètre.
 - Montants en centimes et kilométrages en entiers ; jamais de nombres à virgule pour l'argent.
 - Commentaires en anglais, seulement quand le code ne suffit pas à expliquer le pourquoi.
-- Requêtes SQL toujours paramétrées, jamais construites par concaténation.
+- Requêtes SQL écrites avec Kysely ; le SQL brut (`sql`) reste paramétré, jamais construit par concaténation.
 
 ## Tests
 
-- Fichiers `tests/*.test.ts`, avec `node:test` et `node:assert/strict`.
+- Fichiers `tests/*.test.ts` (et `*.test.tsx` pour l'interface), avec Vitest.
 - Logique métier : tests unitaires, en particulier `schedule.ts` (chaque règle du [calcul des échéances](docs/architecture.md#calcul-des-échéances) a son test).
-- API : tests qui démarrent le serveur sur un port libre avec une base SQLite en mémoire (`:memory:`) et un dossier temporaire pour les pièces jointes.
+- API : tests qui appellent l'application Hono par `app.request()`, sans ouvrir de port, avec une base SQLite en mémoire (`:memory:`), un dossier temporaire pour les pièces jointes et les en-têtes `X-Remote-User-*` de l'ingress.
 - Home Assistant : jamais appelé pour de vrai dans les tests ; un faux serveur HTTP enregistre les appels reçus.
 - Chaque correction de bug commence par un test qui le reproduit.
 
