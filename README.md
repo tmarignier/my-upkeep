@@ -19,6 +19,31 @@ L'application est alors disponible sur <http://localhost:5173>, avec un utilisat
 
 Dans Home Assistant, il n'y a pas de comptes à créer : chaque membre de la famille utilise son compte Home Assistant, et les administrateurs sont désignés dans les options de l'add-on.
 
+## Tester en local (Ubuntu)
+
+Pour essayer l'application sur son ordinateur, sans Home Assistant.
+
+1. Installer Node.js 24, par exemple avec [nvm](https://github.com/nvm-sh/nvm) : `nvm install` dans le dossier du projet lit la version dans `.nvmrc`.
+2. Récupérer le projet et installer les dépendances :
+
+   ```sh
+   git clone https://github.com/tmarignier/my-upkeep.git
+   cd my-upkeep
+   npm install
+   ```
+
+3. Lancer l'application, au choix :
+   - `npm run dev` : interface sur <http://localhost:5173>, rechargée à chaque modification du code. L'utilisateur simulé s'appelle `dev` et il est administrateur.
+   - `DEV_USER=thibault ADMINS=thibault npm start` : version compilée, comme dans l'add-on, sur <http://localhost:3001>. Sans `DEV_USER`, le serveur refuse les requêtes, puisqu'il attend l'identité envoyée par Home Assistant.
+
+   Pour essayer avec un autre membre de la famille, relancer avec un autre `DEV_USER` (par exemple `DEV_USER=lea`) ; seuls les noms listés dans `ADMINS` (séparés par des virgules) sont administrateurs.
+
+4. Les données sont dans `data/my-upkeep.db` et les pièces jointes dans `data/attachments/`. Supprimer le dossier `data/` pour repartir de zéro.
+
+Pour tester les notifications sur le téléphone, créer un jeton d'accès longue durée dans Home Assistant (Profil > Sécurité) et lancer l'application avec `HA_API_URL=http://homeassistant.local:8123/api HA_TOKEN=<jeton>`. Sans ces variables, les notifications sont simplement désactivées.
+
+Depuis un téléphone sur le même réseau, `npm start` est joignable à l'adresse `http://<adresse-de-l-ordinateur>:3001`.
+
 ## Installer
 
 L'application s'installe comme add-on Home Assistant, en ajoutant ce dépôt dans la boutique des modules complémentaires (Paramètres > Modules complémentaires > Boutique > ⋮ > Dépôts), comme [garde-manger](https://github.com/tmarignier/garde-manger). Le détail est dans le [guide d'installation](docs/installation.md).
