@@ -1,3 +1,4 @@
+import { listAttachments, toAttachment } from './attachments.ts';
 import type { Db } from './database.ts';
 import type { LastDoneRecord } from './tasks.ts';
 import type { Intervention, InterventionHistory, InterventionValues, Part } from '../shared/schemas.ts';
@@ -24,7 +25,7 @@ function interventionsQuery(db: Db) {
 
 async function withDetails(
   db: Db,
-  rows: Omit<Intervention, 'tasks' | 'parts'>[],
+  rows: Omit<Intervention, 'tasks' | 'parts' | 'attachments'>[],
 ): Promise<Intervention[]> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) {
@@ -43,12 +44,14 @@ async function withDetails(
     .where('intervention_id', 'in', ids)
     .orderBy('position')
     .execute();
+  const attachments = await listAttachments(db, ids);
   return rows.map((row) => ({
     ...row,
     tasks: tasks.filter((t) => t.intervention_id === row.id).map((t) => ({ id: t.id, name: t.name })),
     parts: parts
       .filter((p) => p.intervention_id === row.id)
       .map((p) => ({ name: p.name, reference: p.reference, quantity: p.quantity })),
+    attachments: attachments.filter((a) => a.interventionId === row.id).map(toAttachment),
   }));
 }
 

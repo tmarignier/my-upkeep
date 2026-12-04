@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, unwrap } from './api.ts';
+import { api, unwrap, uploadAttachment } from './api.ts';
+import { preparePhoto, uploadName } from './image-resize.ts';
 import type { EquipmentInput, InterventionInput, NewEquipmentInput, ReadingInput, TaskInput } from '../shared/schemas.ts';
 
 export const keys = {
@@ -197,4 +198,26 @@ export function useSetNotifyService() {
 
 export function useNotifyTest() {
   return useMutation({ mutationFn: () => unwrap(api.me['notify-test'].$post({ json: {} })) });
+}
+
+/** Reduces photos, then uploads the files one by one. */
+export function useUploadAttachments() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: async ({ interventionId, files }: { interventionId: number; files: File[] }) => {
+      for (const file of files) {
+        const blob = await preparePhoto(file);
+        await uploadAttachment(interventionId, blob, uploadName(file, blob));
+      }
+    },
+    onSettled: invalidate,
+  });
+}
+
+export function useDeleteAttachment() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (id: number) => unwrap(api.attachments[':id'].$delete({ param: { id: String(id) } })),
+    onSuccess: invalidate,
+  });
 }

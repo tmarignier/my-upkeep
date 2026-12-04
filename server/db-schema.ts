@@ -123,6 +123,17 @@ export interface SettingsTable {
   value: string;
 }
 
+export interface AttachmentsTable {
+  id: Generated<number>;
+  intervention_id: number;
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+  storage_key: string;
+  user_id: number | null;
+  created_at: string;
+}
+
 export interface Database {
   users: UsersTable;
   equipment: EquipmentTable;
@@ -135,4 +146,5 @@ export interface Database {
   intervention_parts: InterventionPartsTable;
   task_notifications: TaskNotificationsTable;
   settings: SettingsTable;
+  attachments: AttachmentsTable;
 }

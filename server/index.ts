@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
+import { removeOrphanFiles } from './attachments.ts';
 import { setupDatabase } from './database.ts';
 import { startDailyRunTimer } from './daily-run.ts';
 import { createHomeAssistantClient } from './home-assistant.ts';
@@ -19,7 +20,11 @@ const homeAssistant = createHomeAssistantClient({
   api: config.homeAssistant,
   supervisor: config.inAddon && supervisorToken ? { url: 'http://supervisor', token: supervisorToken } : null,
 });
-const app = createApp({ db, config, version, homeAssistant });
+const app = createApp({ db, config, version, homeAssistant, attachmentsDir: config.attachmentsDir });
+const orphans = await removeOrphanFiles(db, { dir: config.attachmentsDir });
+if (orphans > 0) {
+  console.log(`Removed ${orphans} orphan attachment file(s)`);
+}
 const stopDailyRun = startDailyRunTimer({ db, homeAssistant, now: () => new Date() });
 if (!homeAssistant.enabled) {
   console.log('Home Assistant integration disabled (no SUPERVISOR_TOKEN nor HA_API_URL and HA_TOKEN)');

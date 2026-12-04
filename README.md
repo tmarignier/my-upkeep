@@ -4,7 +4,7 @@ Application web pour suivre l'entretien des véhicules et des équipements de la
 
 ## État du projet
 
-La première version est en cours de construction, étape par étape, en suivant le [plan de développement](docs/plan.md).
+La première version (1.0.0) est construite, en suivant le [plan de développement](docs/plan.md) : équipements et relevés, plans d'entretien et échéances, interventions et historique, rappels sur le téléphone par Home Assistant, et pièces jointes.
 
 ## Démarrer
 

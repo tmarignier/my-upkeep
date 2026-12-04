@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { requireAdmin, type AppEnv } from './auth.ts';
+import { totalAttachmentBytes } from './attachments.ts';
 import type { Db } from './database.ts';
 import { phoneName, type HomeAssistantClient } from './home-assistant.ts';
 import { getDailyRunHour, getSetting, setSetting } from './settings.ts';
@@ -13,7 +14,11 @@ export type SettingsRouteDeps = {
 };
 
 async function readSettings(db: Db): Promise<Settings> {
-  return { dailyRunHour: await getDailyRunHour(db), lastDailyRunOn: await getSetting(db, 'last_daily_run_on') };
+  return {
+    dailyRunHour: await getDailyRunHour(db),
+    lastDailyRunOn: await getSetting(db, 'last_daily_run_on'),
+    attachmentsBytes: await totalAttachmentBytes(db),
+  };
 }
 
 export function settingsRoutes({ db, homeAssistant }: SettingsRouteDeps) {

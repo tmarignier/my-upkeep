@@ -7,7 +7,9 @@ import { HTTPException } from 'hono/http-exception';
 import { identify, supervisorOnly, type AppEnv } from './auth.ts';
 import type { Config } from './config.ts';
 import type { Db } from './database.ts';
-import { requireJsonForWrites } from './http.ts';
+import { requireJsonForWrites, UPLOAD_HEADER } from './http.ts';
+import { MAX_ATTACHMENT_BYTES } from '../shared/schemas.ts';
+import { attachmentRoutes } from './attachment-routes.ts';
 import { equipmentRoutes } from './equipment-routes.ts';
 import { interventionRoutes } from './intervention-routes.ts';
 import { meRoutes } from './me-routes.ts';
@@ -23,6 +25,7 @@ export type AppDeps = {
   getRemoteAddress?: (c: Context) => string | undefined;
   publicDir?: string;
   homeAssistant?: HomeAssistantClient;
+  attachmentsDir?: string;
 };
 
 function nodeRemoteAddress(c: Context): string | undefined {
@@ -34,11 +37,13 @@ function nodeRemoteAddress(c: Context): string | undefined {
 }
 
 function apiRoutes(deps: AppDeps, now: () => Date) {
-  const routeDeps = { db: deps.db, now };
+  const store = { dir: deps.attachmentsDir ?? './data/attachments' };
+  const routeDeps = { db: deps.db, now, store };
   const homeAssistant = deps.homeAssistant ?? createHomeAssistantClient({ api: null });
   return new Hono<AppEnv>().route('/', meRoutes()).route('/', equipmentRoutes(routeDeps)).route('/', taskRoutes(routeDeps))
     .route('/', interventionRoutes(routeDeps))
-    .route('/', settingsRoutes({ db: deps.db, homeAssistant }));
+    .route('/', settingsRoutes({ db: deps.db, homeAssistant }))
+    .route('/', attachmentRoutes(routeDeps));
 }
 
 export function createApp(deps: AppDeps) {
@@ -50,7 +55,10 @@ export function createApp(deps: AppDeps) {
   app.use(secureHeaders({ crossOriginEmbedderPolicy: false, xFrameOptions: false }));
   app.use(supervisorOnly({ inAddon: deps.config.inAddon, getRemoteAddress }));
   app.get('/api/health', (c) => c.json({ status: 'ok', version: deps.version }));
-  app.use('/api/*', bodyLimit({ maxSize: 256 * 1024 }));
+  const jsonLimit = bodyLimit({ maxSize: 256 * 1024 });
+  // A little above the file limit, so that the route answers 413 itself.
+  const uploadLimit = bodyLimit({ maxSize: MAX_ATTACHMENT_BYTES + 1024 });
+  app.use('/api/*', (c, next) => (c.req.header(UPLOAD_HEADER) === '1' ? uploadLimit(c, next) : jsonLimit(c, next)));
   app.use('/api/*', requireJsonForWrites);
   app.use(
     '/api/*',

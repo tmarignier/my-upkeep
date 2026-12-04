@@ -50,6 +50,12 @@ export async function unwrap<R extends ClientResponse<unknown, number, string>>(
 /** A French message for an error shown to the family. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.status === 413) {
+      return 'Fichier trop volumineux (10 Mo au plus).';
+    }
+    if (error.status === 415) {
+      return 'Type de fichier non accepté : photos JPEG, PNG, WebP ou PDF.';
+    }
     if (error.status === 401 || error.status === 403) {
       return 'Accès refusé. Ouvrez my-upkeep depuis Home Assistant.';
     }
@@ -62,4 +68,34 @@ export function errorMessage(error: unknown): string {
     return 'La saisie est incorrecte.';
   }
   return 'Connexion impossible. Vérifiez le réseau et réessayez.';
+}
+
+/** Uploads one file as a raw body: multipart is not needed for a single file. */
+export async function uploadAttachment(interventionId: number, file: Blob, fileName: string): Promise<void> {
+  const response = await fetch(`api/interventions/${interventionId}/attachments`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      'X-File-Name': encodeURIComponent(fileName),
+      'X-My-Upkeep-Upload': '1',
+    },
+    body: file,
+  });
+  if (!response.ok) {
+    let message = `HTTP ${response.status}`;
+    let body: unknown = null;
+    try {
+      body = await response.json();
+      if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') {
+        message = body.error;
+      }
+    } catch {
+      // Not JSON.
+    }
+    throw new ApiError(response.status, message, body);
+  }
+}
+
+export function attachmentUrl(id: number): string {
+  return `api/attachments/${id}`;
 }

@@ -1,4 +1,5 @@
 import type { MeResponse } from '../../shared/schemas.ts';
+import { formatBytes } from '../components/attachments.tsx';
 import { ErrorMessage, Loading } from '../components/states.tsx';
 import { useHomeAssistantStatus, useNotifyTest, useSaveSettings, useSetNotifyService, useSettings } from '../queries.ts';
 
@@ -88,6 +89,9 @@ function AdminSettings() {
         </select>
       </label>
       {save.isError && <ErrorMessage error={save.error} />}
+      <p className="small">
+        Pièces jointes : {formatBytes(settings.data.attachmentsBytes)} au total, incluses dans les sauvegardes de Home Assistant.
+      </p>
     </>
   );
 }
