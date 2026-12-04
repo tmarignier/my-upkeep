@@ -7,7 +7,7 @@
 - **Code en anglais** : noms, fichiers, routes, tables et commentaires. L'interface reste en français pour la famille.
 - **Peu de dépendances, mais pas de roue réinventée** : serveur HTTP, accès à la base, validation et interface reposent sur des bibliothèques simples et largement utilisées ; chacune est justifiée.
 - **Partagée** : tous les membres de la famille voient et modifient les mêmes équipements, avec leur compte Home Assistant.
-- **Appuyée sur Home Assistant** pour ce qu'il sait déjà faire : notifications sur les téléphones et agendas.
+- **Appuyée sur Home Assistant** pour ce qu'il sait déjà faire : notifications sur les téléphones (et agendas, après la V1).
 
 ## Vue d'ensemble
 
@@ -43,7 +43,7 @@
 | Vérification des types | `tsc --noEmit` |
 | Installation | Add-on Home Assistant, distribué par ce dépôt, accessible uniquement par l'ingress |
 
-Ce qui reste comme garde-manger : la publication de l'add-on (image sur `ghcr.io`, workflows, versions, `CHANGELOG.md`), l'organisation de la documentation et les conventions de code. Ce qui change : tout le reste. Pas de code copié depuis garde-manger ; seuls `Dockerfile`, `repository.yaml` et les workflows de publication servent de modèle à l'étape 5.
+Ce qui reste comme garde-manger : la publication de l'add-on (image sur `ghcr.io`, workflows, versions, `CHANGELOG.md`), l'organisation de la documentation et les conventions de code. Ce qui change : tout le reste. Pas de code copié depuis garde-manger ; seuls `Dockerfile`, `repository.yaml` et les workflows de publication servent de modèle à l'étape 2.
 
 Pourquoi ces choix :
 
@@ -85,7 +85,7 @@ my-upkeep ne gère ni mot de passe ni session : la famille utilise ses comptes H
 
 - **Identité** : quand une requête passe par l'ingress, le Supervisor de Home Assistant ajoute les en-têtes `X-Remote-User-Id`, `X-Remote-User-Name` (identifiant de connexion) et `X-Remote-User-Display-Name` de la personne connectée. Un middleware Hono les lit, crée ou met à jour la ligne `users` correspondante et rend l'utilisateur disponible pour la requête. Sans ces en-têtes, l'API répond 401.
 - **Accès uniquement par l'ingress** : l'add-on n'expose aucun port. Le serveur n'accepte que les requêtes venant du Supervisor (adresse `172.30.32.2`) ; toute autre origine reçoit 403. Sans cette règle, n'importe qui sur le réseau pourrait forger les en-têtes d'identité.
-- **Administrateurs** : la liste des administrateurs est une option de l'add-on (`admins`, liste d'identifiants de connexion Home Assistant), lue au démarrage dans `/data/options.json`. Les administrateurs règlent l'agenda cible et l'heure de la tâche quotidienne, et gèrent les modèles de plan.
+- **Administrateurs** : la liste des administrateurs est une option de l'add-on (`admins`, liste d'identifiants de connexion Home Assistant), lue au démarrage dans `/data/options.json`. Les administrateurs règlent l'heure de la tâche quotidienne (puis, après la V1, l'agenda cible et les modèles de plan).
 - **En développement** : hors add-on (sans `SUPERVISOR_TOKEN`), la variable `DEV_USER` simule l'utilisateur connecté et `ADMINS` remplace l'option de l'add-on. `DEV_USER` est ignorée dans l'add-on.
 - **Requêtes d'écriture** en JSON obligatoire (415 sinon), pour se protéger des requêtes venues d'autres sites.
 - Le **jeton du Supervisor** (`SUPERVISOR_TOKEN`) ne quitte jamais le serveur : l'interface ne parle qu'à l'API de my-upkeep, qui appelle Home Assistant.
@@ -147,7 +147,7 @@ task_notifications        notifications déjà envoyées
   task_id, status ('soon' ou 'overdue'), due_key, user_id, sent_at
   (clé primaire : task_id, status, due_key, user_id)
 
-calendar_events           échéances déjà inscrites dans l'agenda
+calendar_events           échéances déjà inscrites dans l'agenda (après la V1)
   task_id, due_key, calendar_entity, event_date, created_at
   (clé primaire : task_id, due_key)
 
@@ -223,13 +223,15 @@ Une panne de Home Assistant ne bloque jamais l'application : les échéances res
 
 ### Agenda
 
+Prévu après la première version (voir le [plan](plan.md#après-la-première-version)). La conception ci-dessous sert de point de départ.
+
 - La liste des agendas vient de `GET /api/states` : les entités `calendar.*`. L'administrateur choisit celle à utiliser, ou aucune.
 - Quand une tâche passe à `soon`, un événement journée entière est créé par `POST /api/services/calendar/create_event` (`summary`, `description`, `start_date`, `end_date` = lendemain), puis noté dans `calendar_events`.
 - **Contrainte** : Home Assistant permet de créer un événement par ce service, mais pas de le modifier ni de le supprimer. Si une échéance déjà inscrite change de date (relevé de kilométrage, intervention saisie plus tard), l'ancien événement reste dans l'agenda. C'est pourquoi l'événement n'est créé qu'à l'état `soon`, quand la date est assez sûre. À réévaluer selon l'usage : un agenda local pourrait être mis à jour par l'API WebSocket de Home Assistant, et un flux `.ics` lu par l'intégration Remote Calendar éviterait le problème pour l'agenda de Home Assistant (mais pas pour Google Agenda).
 
 ### Tâche quotidienne
 
-Un minuteur interne vérifie toutes les 15 minutes si la tâche du jour a été faite (`last_daily_run_on`) et si l'heure réglée (`daily_run_hour`, 9 h par défaut) est passée. Si non, il calcule les états de toutes les tâches, envoie les notifications et crée les événements d'agenda. Ce fonctionnement rattrape naturellement une journée manquée (add-on arrêté, serveur redémarré). L'heure locale est celle de Home Assistant (variable `TZ` du conteneur, à vérifier pendant l'étape des notifications).
+Un minuteur interne vérifie toutes les 15 minutes si la tâche du jour a été faite (`last_daily_run_on`) et si l'heure réglée (`daily_run_hour`, 9 h par défaut) est passée. Si non, il calcule les états de toutes les tâches et envoie les notifications (et, après la V1, crée les événements d'agenda). Ce fonctionnement rattrape naturellement une journée manquée (add-on arrêté, serveur redémarré). L'heure locale est celle de Home Assistant (variable `TZ` du conteneur, à vérifier pendant l'étape des notifications).
 
 ## Pièces jointes
 
@@ -260,12 +262,12 @@ Un minuteur interne vérifie toutes les 15 minutes si la tâche du jour a été 
 | `GET` | `/api/equipment/:id/parts` | Pièces déjà utilisées sur l'équipement (suggestions de saisie) |
 | `POST` | `/api/interventions/:id/attachments` | Envoyer une pièce jointe |
 | `GET` / `DELETE` | `/api/attachments/:id` | Lire ou supprimer une pièce jointe |
-| `GET` / `POST` | `/api/templates` | Lister les modèles, en créer un (administrateur) |
-| `PUT` / `DELETE` | `/api/templates/:id` | Modifier ou supprimer un modèle (administrateur) |
+| `GET` | `/api/templates` | Lister les modèles |
+| `POST`, `PUT` / `DELETE` | `/api/templates`, `/api/templates/:id` | Créer, modifier ou supprimer un modèle (administrateur, après la V1) |
 | `GET` | `/api/home-assistant/status` | Intégration active ou non, téléphones et agendas disponibles |
 | `PUT` | `/api/me/notify-service` | Choisir son téléphone pour les rappels |
 | `POST` | `/api/me/notify-test` | Envoyer une notification de test sur son téléphone |
-| `GET` / `PUT` | `/api/settings` | Agenda cible et heure de la tâche quotidienne (administrateur) |
+| `GET` / `PUT` | `/api/settings` | Heure de la tâche quotidienne, puis agenda cible après la V1 (administrateur) |
 
 Toutes les routes exigent un utilisateur identifié par l'ingress, sauf `/api/health`. Les corps de requête sont validés par des schémas Zod. Les messages d'erreur de l'API sont en anglais ; l'interface affiche ses propres messages en français.
 
