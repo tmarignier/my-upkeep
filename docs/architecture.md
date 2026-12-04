@@ -176,7 +176,7 @@ Les modèles fournis sont insérés par une migration, avec `is_builtin = 1`. L'
 
 ### Migrations
 
-Migrations en TypeScript dans `server/migrations/` (`001-initial.ts`, `002-…`), chacune avec une fonction `up` écrite avec Kysely, appliquées au démarrage par le `Migrator` de Kysely (suivi dans la table `kysely_migration`). Une migration publiée n'est jamais modifiée. Le type de chaque table (`server/db-schema.ts`) est écrit à la main et mis à jour avec la migration qui la change.
+Migrations en TypeScript dans `server/migrations/` (`001-initial.ts`, `002-…`), chacune avec une fonction `up` écrite avec Kysely, appliquées au démarrage par le `Migrator` de Kysely (suivi dans la table `kysely_migration`). Chaque migration est inscrite dans `server/migrations/index.ts`, qui les liste dans l'ordre (pas de lecture du dossier au démarrage, pour que les tests et l'image utilisent la même liste). Une migration publiée n'est jamais modifiée. Le type de chaque table (`server/db-schema.ts`) est écrit à la main et mis à jour avec la migration qui la change.
 
 ## Calcul des échéances
 
