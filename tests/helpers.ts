@@ -47,3 +47,8 @@ export const PAUL = {
 export function jsonHeaders(user: Record<string, string> = LEA): Record<string, string> {
   return { ...user, 'Content-Type': 'application/json' };
 }
+
+/** Reads a JSON response body with the type the test expects. */
+export async function json<T>(response: Response | Promise<Response>): Promise<T> {
+  return (await (await response).json()) as T;
+}

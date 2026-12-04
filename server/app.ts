@@ -8,6 +8,7 @@ import { identify, supervisorOnly, type AppEnv } from './auth.ts';
 import type { Config } from './config.ts';
 import type { Db } from './database.ts';
 import { requireJsonForWrites } from './http.ts';
+import { equipmentRoutes } from './equipment-routes.ts';
 import { meRoutes } from './me-routes.ts';
 
 export type AppDeps = {
@@ -27,8 +28,9 @@ function nodeRemoteAddress(c: Context): string | undefined {
   }
 }
 
-function apiRoutes(deps: AppDeps) {
-  return new Hono<AppEnv>().route('/', meRoutes());
+function apiRoutes(deps: AppDeps, now: () => Date) {
+  const routeDeps = { db: deps.db, now };
+  return new Hono<AppEnv>().route('/', meRoutes()).route('/', equipmentRoutes(routeDeps));
 }
 
 export function createApp(deps: AppDeps) {
@@ -54,7 +56,7 @@ export function createApp(deps: AppDeps) {
     }),
   );
 
-  const routes = app.route('/api', apiRoutes(deps));
+  const routes = app.route('/api', apiRoutes(deps, now));
 
   app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
   app.use('/*', serveStatic({ root: deps.publicDir ?? './public' }));

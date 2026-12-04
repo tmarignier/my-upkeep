@@ -1,8 +1,39 @@
+import type { MeResponse } from '../shared/schemas.ts';
+import { useRoute, type Route } from './router.ts';
 import { useMe } from './use-me.ts';
+import { EquipmentEditView, EquipmentNewView } from './views/equipment-form-view.tsx';
+import { EquipmentListView } from './views/equipment-list-view.tsx';
+import { EquipmentView } from './views/equipment-view.tsx';
 import { HomeView } from './views/home-view.tsx';
+
+function View({ route, me }: { route: Route; me: MeResponse }) {
+  switch (route.name) {
+    case 'dashboard':
+      return <HomeView me={me} />;
+    case 'equipmentList':
+      return <EquipmentListView />;
+    case 'equipmentNew':
+      return <EquipmentNewView />;
+    case 'equipment':
+      return <EquipmentView key={route.id} id={route.id} />;
+    case 'equipmentEdit':
+      return <EquipmentEditView key={route.id} id={route.id} />;
+    case 'notFound':
+      return <p>Page introuvable. <a href="#/">Retour à l'accueil</a></p>;
+  }
+}
+
+function NavLink({ href, active, children }: { href: string; active: boolean; children: string }) {
+  return (
+    <a href={href} className={active ? 'nav-link active' : 'nav-link'} aria-current={active ? 'page' : undefined}>
+      {children}
+    </a>
+  );
+}
 
 export function App() {
   const me = useMe();
+  const route = useRoute();
 
   if (me.isPending) {
     return <main className="page"><p className="muted">Chargement…</p></main>;
@@ -18,13 +49,17 @@ export function App() {
     );
   }
 
+  const onEquipment = route.name.startsWith('equipment');
   return (
     <>
       <header className="app-header">
-        <a className="brand" href="#/">my-upkeep</a>
+        <nav className="nav">
+          <NavLink href="#/" active={route.name === 'dashboard'}>Tableau de bord</NavLink>
+          <NavLink href="#/equipment" active={onEquipment}>Équipements</NavLink>
+        </nav>
       </header>
       <main className="page">
-        <HomeView me={me.data} />
+        <View route={route} me={me.data} />
       </main>
     </>
   );
