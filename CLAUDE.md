@@ -21,7 +21,7 @@ Le projet reprend les conventions et la publication de [garde-manger](https://gi
 | `npm start` | Compiler l'interface puis lancer le serveur |
 | `npm test` | Lancer les tests (`vitest run`) |
 | `npm run typecheck` | Vérifier les types du serveur et de l'interface (`tsc --noEmit`) |
-| `npm run addon:local` | Préparer l'add-on Home Assistant local dans `dist/my-upkeep/` (à partir de l'étape 5) |
+| `npm run addon:local` | Préparer l'add-on Home Assistant local dans `dist/my-upkeep/` (à partir de l'étape 2) |
 
 Avant chaque commit : `npm run typecheck` et `npm test` doivent passer. L'intégration continue les relance sur chaque pull request et sur `main`.
 

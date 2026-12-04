@@ -6,7 +6,7 @@ Les entretiens de la maison sont éparpillés : le carnet de la voiture dans la 
 
 ## La réponse
 
-my-upkeep tient, pour chaque véhicule et chaque équipement de la maison, son **plan d'entretien** et l'**historique de ses interventions**. Il en déduit ce qui arrive à échéance, par date ou par kilométrage, et prévient la famille à temps, sur le téléphone et dans l'agenda.
+my-upkeep tient, pour chaque véhicule et chaque équipement de la maison, son **plan d'entretien** et l'**historique de ses interventions**. Il en déduit ce qui arrive à échéance, par date ou par kilométrage, et prévient la famille à temps, sur le téléphone (et plus tard dans l'agenda).
 
 ## Pour qui
 

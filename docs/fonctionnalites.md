@@ -34,7 +34,6 @@ Les comptes sont ceux de Home Assistant :
 - Une tâche peut aussi être **ponctuelle** : une seule échéance à une date ou un kilométrage donné (« courroie de distribution à 120 000 km », « fin de garantie »).
 - Pour une tâche jamais faite, on indique quand elle a été faite la dernière fois, ou à partir de quand compter (date de mise en service, kilométrage d'achat).
 - **Modèles par type** : à la création d'un équipement, l'application propose le plan type de son type (voiture thermique, vélo, chaudière gaz…). On garde, modifie ou retire chaque tâche. Le plan de l'équipement est une copie : modifier un modèle ne change pas les équipements existants.
-- L'administrateur peut modifier les modèles fournis et en créer de nouveaux.
 - Les modèles fournis sont indicatifs : la fiche de chaque modèle rappelle de vérifier le carnet constructeur.
 
 ### 4. Échéances et tableau de bord
@@ -65,14 +64,10 @@ Les comptes sont ceux de Home Assistant :
 - Toucher la notification ouvre l'application.
 - Un bouton « Envoyer une notification de test » vérifie le réglage.
 
-### 7. Agenda
-
-- Les échéances sont ajoutées à un **agenda Home Assistant**, choisi par l'administrateur dans les réglages : un agenda local (intégration Local Calendar) ou un agenda Google si l'intégration Google Calendar est configurée dans Home Assistant.
-- Un événement « journée entière » est créé pour chaque échéance quand elle passe à « bientôt » : la date est alors assez sûre, même pour une échéance en kilomètres.
-- Une échéance déjà inscrite n'est pas recréée. Si sa date change ensuite, l'événement n'est pas modifié automatiquement : voir la [contrainte de l'agenda](architecture.md#agenda).
-
 ## Plus tard (idées, non prioritaires)
 
+- **Agenda** : ajouter les échéances à un agenda Home Assistant (agenda local ou Google Agenda), choisi par l'administrateur. Un événement « journée entière » serait créé quand une échéance passe à « bientôt ». Reporté après la V1 à cause de la [contrainte de l'agenda](architecture.md#agenda) : un événement créé ne peut pas être modifié si l'échéance change.
+- **Édition des modèles** : l'administrateur modifie les modèles fournis et en crée de nouveaux. En V1, on ajuste le plan de chaque équipement après l'avoir créé.
 - Capteurs dans Home Assistant (nombre de tâches en retard, prochaine échéance par véhicule) pour le tableau de bord et les automatisations.
 - Lecture du kilométrage sur une photo du compteur.
 - Plan d'entretien proposé par l'IA à partir de la marque et du modèle exacts.
