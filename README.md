@@ -4,7 +4,7 @@ Application web pour suivre l'entretien des véhicules et des équipements de la
 
 ## État du projet
 
-Le projet démarre : la documentation décrit la première version, le code reste à écrire en suivant le [plan de développement](docs/plan.md).
+La première version est en cours de construction, étape par étape, en suivant le [plan de développement](docs/plan.md).
 
 ## Démarrer
 
