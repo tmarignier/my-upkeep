@@ -1,0 +1,4 @@
+configuration:
+  admins:
+    name: Administrateurs
+    description: Identifiants de connexion Home Assistant des administrateurs de my-upkeep (par exemple « lea »).

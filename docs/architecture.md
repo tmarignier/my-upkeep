@@ -321,15 +321,20 @@ Points propres à my-upkeep dans `config.yaml` :
 
 ```yaml
 slug: my_upkeep
+watchdog: http://[HOST]:[PORT:3001]/api/health
 ingress: true
 ingress_port: 3001
 panel_icon: mdi:wrench-clock
+panel_title: Entretien
 homeassistant_api: true
 backup: cold
 options:
   admins: []
 schema:
-  admins: [str]
+  admins:
+    - str
 ```
+
+L'image installe ses dépendances de production avec `npm ci --omit=dev --ignore-scripts` : better-sqlite3 fournit des binaires précompilés pour Alpine (musl) en `amd64` et `aarch64`, rien n'est compilé. L'intégration continue construit l'image et vérifie qu'elle démarre. Les étapes de publication sont dans [Publier une version](publication.md), l'installation dans le [guide d'installation](installation.md).
 
 Les pièces jointes étant dans `/data`, elles sont incluses dans les sauvegardes de Home Assistant. La réduction des photos limite leur poids ; la taille du dossier est affichée dans les réglages pour la surveiller.
