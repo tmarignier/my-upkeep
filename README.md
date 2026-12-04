@@ -21,7 +21,7 @@ Dans Home Assistant, il n'y a pas de comptes à créer : chaque membre de la fam
 
 ## Installer
 
-L'application s'installe comme add-on Home Assistant, en ajoutant ce dépôt dans la boutique des modules complémentaires (Paramètres > Modules complémentaires > Boutique > ⋮ > Dépôts), comme [garde-manger](https://github.com/tmarignier/garde-manger).
+L'application s'installe comme add-on Home Assistant, en ajoutant ce dépôt dans la boutique des modules complémentaires (Paramètres > Modules complémentaires > Boutique > ⋮ > Dépôts), comme [garde-manger](https://github.com/tmarignier/garde-manger). Le détail est dans le [guide d'installation](docs/installation.md).
 
 ## Documentation
 
@@ -29,6 +29,7 @@ L'application s'installe comme add-on Home Assistant, en ajoutant ce dépôt dan
 - [Fonctionnalités](docs/fonctionnalites.md) : le périmètre de la première version et la suite.
 - [Architecture](docs/architecture.md) : les choix techniques, le modèle de données et l'intégration à Home Assistant.
 - [Plan de développement](docs/plan.md) : les étapes pour construire la première version.
+- [Installation](docs/installation.md) et [publication d'une version](docs/publication.md).
 
 Les conventions de développement sont dans [CLAUDE.md](CLAUDE.md).
 
