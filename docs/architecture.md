@@ -205,6 +205,8 @@ Toute la logique est dans `server/schedule.ts`, sans HTTP ni SQLite, et testée 
 
 **Incertitude.** Une échéance en kilomètres est `uncertain` si le dernier relevé a plus de 60 jours ou si le rythme ne peut pas être estimé. L'état reste calculé sur ce qu'on sait ; l'interface invite à saisir un relevé.
 
+**Précisions retenues à l'implémentation.** Une échéance par date est en retard le lendemain de la date (le jour même, elle est « bientôt »). La date estimée d'une échéance en kilomètres compte pour « bientôt », pas pour « en retard » : seul le kilométrage atteint la rend en retard. Un report masque aussi une date dépassée, jamais un kilométrage atteint. Si l'intervention n'indique pas de kilométrage, celui du dernier relevé à sa date sert de point de départ. Le type `TaskSchedule` partagé est dans `shared/schedule.ts`.
+
 ## Intégration à Home Assistant
 
 ### Accès à l'API
@@ -249,7 +251,7 @@ Un minuteur interne vérifie toutes les 15 minutes si la tâche du jour a été 
 | `GET` | `/api/health` | État du serveur (sans utilisateur) |
 | `GET` | `/api/me` | Utilisateur connecté : nom affiché, administrateur ou non, téléphone choisi |
 | `GET` | `/api/dashboard` | Tâches en retard et bientôt dues, tous équipements confondus, triées par urgence |
-| `GET` / `POST` | `/api/equipment` | Lister (`?archived=1` pour les archivés) ou ajouter des équipements ; l'ajout peut appliquer un modèle (`templateId`) |
+| `GET` / `POST` | `/api/equipment` | Lister (`?archived=1` pour les archivés) ou ajouter des équipements ; l'ajout reçoit les tâches retenues du modèle (`tasks`), copiées dans le plan de l'équipement |
 | `GET` / `PUT` / `DELETE` | `/api/equipment/:id` | Fiche (avec tâches et états), modification, suppression |
 | `POST` | `/api/equipment/:id/archive` | Archiver ou désarchiver (`{ "archived": true }`) |
 | `GET` / `POST` | `/api/equipment/:id/readings` | Relevés de kilométrage, ajout d'un relevé |

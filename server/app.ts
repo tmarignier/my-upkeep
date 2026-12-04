@@ -10,6 +10,7 @@ import type { Db } from './database.ts';
 import { requireJsonForWrites } from './http.ts';
 import { equipmentRoutes } from './equipment-routes.ts';
 import { meRoutes } from './me-routes.ts';
+import { taskRoutes } from './task-routes.ts';
 
 export type AppDeps = {
   db: Db;
@@ -30,7 +31,7 @@ function nodeRemoteAddress(c: Context): string | undefined {
 
 function apiRoutes(deps: AppDeps, now: () => Date) {
   const routeDeps = { db: deps.db, now };
-  return new Hono<AppEnv>().route('/', meRoutes()).route('/', equipmentRoutes(routeDeps));
+  return new Hono<AppEnv>().route('/', meRoutes()).route('/', equipmentRoutes(routeDeps)).route('/', taskRoutes(routeDeps));
 }
 
 export function createApp(deps: AppDeps) {

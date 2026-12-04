@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.3.0
+
+- Plan d'entretien de chaque équipement : tâches à refaire tous les N mois et/ou tous les N km, ou une seule fois à une date ou un kilométrage.
+- Plans types proposés à la création d'un équipement (voiture, moto, vélo, chaudière, tondeuse…), à adapter.
+- Échéances calculées, avec la date estimée d'après le rythme de kilométrage, et report d'une tâche.
+- Tableau de bord : les tâches en retard puis à faire bientôt, tous équipements confondus.
+
 ## 0.2.0
 
 - Liste des équipements de la maison, regroupés par famille (véhicules, vélos, maison, jardin), avec les équipements archivés à part.

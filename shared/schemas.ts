@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isIsoDate } from './dates.ts';
+import type { TaskSchedule } from './schedule.ts';
 import { EQUIPMENT_KIND_LIST, type EquipmentFamily, type EquipmentKind } from './equipment.ts';
 
 export const meResponseSchema = z.object({
@@ -66,4 +67,82 @@ export type Equipment = {
   createdAt: string;
   updatedAt: string;
   lastReading: Reading | null;
+};
+
+const optionalCount = (max: number) =>
+  z.number().int().min(1).max(max).nullish().transform((value) => value ?? null);
+const optionalMileage = z.number().int().min(0).max(10_000_000).nullish().transform((value) => value ?? null);
+const optionalDate = isoDateSchema.nullish().transform((value) => value ?? null);
+
+export const taskInputSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120),
+    notes: optionalText(2000),
+    intervalMonths: optionalCount(600),
+    intervalKm: optionalCount(1_000_000),
+    dueOn: optionalDate,
+    dueMileage: optionalMileage,
+    baselineOn: optionalDate,
+    baselineMileage: optionalMileage,
+    soonDays: z.number().int().min(0).max(365).default(30),
+    soonKm: z.number().int().min(0).max(100_000).default(1000),
+  })
+  .refine(
+    (task) => {
+      const periodic = task.intervalMonths !== null || task.intervalKm !== null;
+      const oneOff = task.dueOn !== null || task.dueMileage !== null;
+      return periodic !== oneOff;
+    },
+    { message: 'A task needs an interval, or a one-off due date or mileage, but not both' },
+  );
+export type TaskInput = z.input<typeof taskInputSchema>;
+export type TaskValues = z.output<typeof taskInputSchema>;
+
+export const newEquipmentInputSchema = equipmentInputSchema.extend({
+  /** Initial maintenance plan, usually copied from a template. */
+  tasks: z.array(taskInputSchema).max(50).default([]),
+});
+export type NewEquipmentInput = z.input<typeof newEquipmentInputSchema>;
+
+export const snoozeInputSchema = z.object({ until: isoDateSchema.nullable() });
+
+export type MaintenanceTask = {
+  id: number;
+  equipmentId: number;
+  position: number;
+  name: string;
+  notes: string | null;
+  intervalMonths: number | null;
+  intervalKm: number | null;
+  dueOn: string | null;
+  dueMileage: number | null;
+  baselineOn: string | null;
+  baselineMileage: number | null;
+  soonDays: number;
+  soonKm: number;
+  snoozedUntil: string | null;
+  lastDone: { interventionId: number; doneOn: string; mileage: number | null } | null;
+  schedule: TaskSchedule;
+};
+
+export type EquipmentDetail = Equipment & { tasks: MaintenanceTask[] };
+
+export type DashboardItem = {
+  equipment: Pick<Equipment, 'id' | 'name' | 'kind' | 'hasOdometer'>;
+  task: MaintenanceTask;
+};
+
+export type TemplateTask = {
+  name: string;
+  intervalMonths: number | null;
+  intervalKm: number | null;
+  notes: string | null;
+};
+
+export type Template = {
+  id: number;
+  kind: EquipmentKind;
+  name: string;
+  isBuiltin: boolean;
+  tasks: TemplateTask[];
 };

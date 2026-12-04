@@ -18,7 +18,9 @@ import {
 } from './equipment.ts';
 import { parseId, validate } from './validation.ts';
 import { toLocalIsoDate } from '../shared/dates.ts';
-import { archiveInputSchema, equipmentInputSchema, readingInputSchema } from '../shared/schemas.ts';
+import type { EquipmentDetail } from '../shared/schemas.ts';
+import { insertTasks, listTasks, usesMileage } from './tasks.ts';
+import { archiveInputSchema, equipmentInputSchema, newEquipmentInputSchema, readingInputSchema } from '../shared/schemas.ts';
 
 export type RouteDeps = {
   db: Db;
@@ -33,12 +35,20 @@ export function equipmentRoutes({ db, now }: RouteDeps) {
       const archived = c.req.valid('query').archived === '1';
       return c.json(await listEquipment(db, archived));
     })
-    .post('/equipment', validate('json', equipmentInputSchema), async (c) => {
-      const values = c.req.valid('json');
+    .post('/equipment', validate('json', newEquipmentInputSchema), async (c) => {
+      const { tasks, ...values } = c.req.valid('json');
       if (await isNameTaken(db, values.name)) {
         return c.json({ error: 'Name already used' }, 409);
       }
-      const id = await insertEquipment(db, values, c.get('user').id, now());
+      if (!values.hasOdometer && tasks.some(usesMileage)) {
+        return c.json({ error: 'Mileage tasks need an odometer' }, 400);
+      }
+      const createdAt = now();
+      const id = await db.transaction().execute(async (trx) => {
+        const equipmentId = await insertEquipment(trx, values, c.get('user').id, createdAt);
+        await insertTasks(trx, equipmentId, tasks, createdAt);
+        return equipmentId;
+      });
       return c.json(await mustGetEquipment(db, id), 201);
     })
     .get('/equipment/:id', async (c) => {
@@ -47,7 +57,8 @@ export function equipmentRoutes({ db, now }: RouteDeps) {
       if (!equipment) {
         return c.json({ error: 'Equipment not found' }, 404);
       }
-      return c.json(equipment, 200);
+      const detail: EquipmentDetail = { ...equipment, tasks: await listTasks(db, equipment.id, toLocalIsoDate(now())) };
+      return c.json(detail, 200);
     })
     .put('/equipment/:id', validate('json', equipmentInputSchema), async (c) => {
       const id = parseId(c.req.param('id'));
