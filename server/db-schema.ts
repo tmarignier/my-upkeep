@@ -42,8 +42,51 @@ export interface MileageReadingsTable {
 
 export type MileageReadingRow = Selectable<MileageReadingsTable>;
 
+export interface MaintenanceTemplatesTable {
+  id: Generated<number>;
+  kind: string;
+  name: string;
+  is_builtin: number;
+  created_at: string;
+}
+
+export interface TemplateTasksTable {
+  id: Generated<number>;
+  template_id: number;
+  position: number;
+  name: string;
+  interval_months: number | null;
+  interval_km: number | null;
+  notes: string | null;
+}
+
+export interface MaintenanceTasksTable {
+  id: Generated<number>;
+  equipment_id: number;
+  position: number;
+  name: string;
+  notes: string | null;
+  interval_months: number | null;
+  interval_km: number | null;
+  due_on: string | null;
+  due_mileage: number | null;
+  baseline_on: string | null;
+  baseline_mileage: number | null;
+  soon_days: Generated<number>;
+  soon_km: Generated<number>;
+  snoozed_until: string | null;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type MaintenanceTaskRow = Selectable<MaintenanceTasksTable>;
+
 export interface Database {
   users: UsersTable;
   equipment: EquipmentTable;
   mileage_readings: MileageReadingsTable;
+  maintenance_templates: MaintenanceTemplatesTable;
+  template_tasks: TemplateTasksTable;
+  maintenance_tasks: MaintenanceTasksTable;
 }

@@ -5,6 +5,7 @@ import { EquipmentEditView, EquipmentNewView } from './views/equipment-form-view
 import { EquipmentListView } from './views/equipment-list-view.tsx';
 import { EquipmentView } from './views/equipment-view.tsx';
 import { HomeView } from './views/home-view.tsx';
+import { TaskFormView } from './views/task-form-view.tsx';
 
 function View({ route, me }: { route: Route; me: MeResponse }) {
   switch (route.name) {
@@ -18,6 +19,10 @@ function View({ route, me }: { route: Route; me: MeResponse }) {
       return <EquipmentView key={route.id} id={route.id} />;
     case 'equipmentEdit':
       return <EquipmentEditView key={route.id} id={route.id} />;
+    case 'taskNew':
+      return <TaskFormView key="new" equipmentId={route.equipmentId} taskId={null} />;
+    case 'taskEdit':
+      return <TaskFormView key={route.taskId} equipmentId={route.equipmentId} taskId={route.taskId} />;
     case 'notFound':
       return <p>Page introuvable. <a href="#/">Retour à l'accueil</a></p>;
   }
@@ -49,7 +54,7 @@ export function App() {
     );
   }
 
-  const onEquipment = route.name.startsWith('equipment');
+  const onEquipment = route.name !== 'dashboard' && route.name !== 'notFound';
   return (
     <>
       <header className="app-header">

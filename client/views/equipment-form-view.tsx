@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { EQUIPMENT_FAMILIES, EQUIPMENT_KINDS, kindsOfFamily, type EquipmentKind } from '../../shared/equipment.ts';
 import type { Equipment } from '../../shared/schemas.ts';
 import { ApiError } from '../api.ts';
 import { ErrorMessage, Loading } from '../components/states.tsx';
+import { TemplatePicker, useTemplateTasks } from '../components/template-picker.tsx';
 import { FAMILY_LABELS, KIND_LABELS } from '../labels.ts';
 import { useEquipment, useSaveEquipment } from '../queries.ts';
 import { navigate } from '../router.ts';
@@ -31,15 +32,14 @@ function initialState(equipment: Equipment | null): FormState {
 
 export type EquipmentFormProps = {
   equipment: Equipment | null;
-  /** Extra content before the buttons (template choice for a new equipment). */
-  children?: (kind: EquipmentKind | '') => ReactNode;
-  onSaved?: (equipment: Equipment) => void | Promise<void>;
 };
 
-export function EquipmentForm({ equipment, children, onSaved }: EquipmentFormProps) {
+export function EquipmentForm({ equipment }: EquipmentFormProps) {
   const [form, setForm] = useState(() => initialState(equipment));
   const [odometerTouched, setOdometerTouched] = useState(equipment !== null);
   const save = useSaveEquipment(equipment?.id ?? null);
+  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  const templateTasks = useTemplateTasks(equipment === null ? form.kind : '', form.hasOdometer);
   const nameTaken = save.error instanceof ApiError && save.error.status === 409;
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -67,12 +67,9 @@ export function EquipmentForm({ equipment, children, onSaved }: EquipmentFormPro
       inServiceOn: form.inServiceOn === '' ? null : form.inServiceOn,
       hasOdometer: form.hasOdometer,
       notes: form.notes,
+      ...(equipment === null ? { tasks: templateTasks.filter((task) => !excluded.has(task.name)) } : {}),
     });
-    if (onSaved) {
-      await onSaved(saved);
-    } else {
-      navigate(`/equipment/${saved.id}`);
-    }
+    navigate(`/equipment/${saved.id}`);
   }
 
   return (
@@ -124,7 +121,22 @@ export function EquipmentForm({ equipment, children, onSaved }: EquipmentFormPro
         <span>Notes</span>
         <textarea rows={3} maxLength={2000} value={form.notes} onChange={(e) => update('notes', e.target.value)} placeholder="Immatriculation, numéro de série, taille des pneus, référence d'huile…" />
       </label>
-      {children?.(form.kind)}
+      {equipment === null && form.kind !== '' && (
+        <TemplatePicker
+          kind={form.kind}
+          hasOdometer={form.hasOdometer}
+          excluded={excluded}
+          onToggle={(name) =>
+            setExcluded((current) => {
+              const next = new Set(current);
+              if (!next.delete(name)) {
+                next.add(name);
+              }
+              return next;
+            })
+          }
+        />
+      )}
       {save.isError && !nameTaken && <ErrorMessage error={save.error} />}
       <div className="actions">
         <button type="submit" className="button primary" disabled={save.isPending}>

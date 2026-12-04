@@ -6,6 +6,8 @@ export type Route =
   | { name: 'equipmentNew' }
   | { name: 'equipment'; id: number }
   | { name: 'equipmentEdit'; id: number }
+  | { name: 'taskNew'; equipmentId: number }
+  | { name: 'taskEdit'; equipmentId: number; taskId: number }
   | { name: 'notFound' };
 
 const patterns: [RegExp, (match: RegExpExecArray) => Route][] = [
@@ -14,6 +16,8 @@ const patterns: [RegExp, (match: RegExpExecArray) => Route][] = [
   [/^\/equipment\/new$/, () => ({ name: 'equipmentNew' })],
   [/^\/equipment\/(\d+)$/, (m) => ({ name: 'equipment', id: Number(m[1]) })],
   [/^\/equipment\/(\d+)\/edit$/, (m) => ({ name: 'equipmentEdit', id: Number(m[1]) })],
+  [/^\/equipment\/(\d+)\/tasks\/new$/, (m) => ({ name: 'taskNew', equipmentId: Number(m[1]) })],
+  [/^\/equipment\/(\d+)\/tasks\/(\d+)$/, (m) => ({ name: 'taskEdit', equipmentId: Number(m[1]), taskId: Number(m[2]) })],
 ];
 
 export function parseHash(hash: string): Route {

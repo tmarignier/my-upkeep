@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { daysBetween } from '../../shared/dates.ts';
 import type { Equipment } from '../../shared/schemas.ts';
+import { TaskList } from '../components/task-list.tsx';
 import { ReadingForm } from '../components/reading-form.tsx';
 import { ErrorMessage, Loading } from '../components/states.tsx';
 import { formatDate, formatMileage, todayIso } from '../format.ts';
@@ -150,6 +151,7 @@ export function EquipmentView({ id }: { id: number }) {
       <h1>{data.name}</h1>
       {data.archivedAt && <p className="notice">Archivé : cet équipement n'apparaît plus dans les échéances.</p>}
       {data.hasOdometer && <Readings equipment={data} />}
+      <TaskList equipment={data} />
       <Information equipment={data} />
       <Actions equipment={data} />
     </section>

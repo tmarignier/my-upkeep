@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from './api.ts';
-import type { EquipmentInput, ReadingInput } from '../shared/schemas.ts';
+import type { EquipmentInput, NewEquipmentInput, ReadingInput, TaskInput } from '../shared/schemas.ts';
 
 export const keys = {
+  dashboard: ['dashboard'] as const,
+  templates: ['templates'] as const,
   equipmentList: (archived: boolean) => ['equipment', 'list', archived] as const,
   equipment: (id: number) => ['equipment', id] as const,
   readings: (id: number) => ['equipment', id, 'readings'] as const,
@@ -40,7 +42,7 @@ function useInvalidateAll() {
 export function useSaveEquipment(id: number | null) {
   const invalidate = useInvalidateAll();
   return useMutation({
-    mutationFn: (input: EquipmentInput) =>
+    mutationFn: (input: EquipmentInput | NewEquipmentInput) =>
       id === null
         ? unwrap(api.equipment.$post({ json: input }))
         : unwrap(api.equipment[':id'].$put({ param: { id: String(id) }, json: input })),
@@ -81,6 +83,42 @@ export function useDeleteReading() {
   const invalidate = useInvalidateAll();
   return useMutation({
     mutationFn: (readingId: number) => unwrap(api.readings[':id'].$delete({ param: { id: String(readingId) } })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDashboard() {
+  return useQuery({ queryKey: keys.dashboard, queryFn: () => unwrap(api.dashboard.$get()) });
+}
+
+export function useTemplates() {
+  return useQuery({ queryKey: keys.templates, queryFn: () => unwrap(api.templates.$get()), staleTime: Infinity });
+}
+
+export function useSaveTask(equipmentId: number, taskId: number | null) {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (input: TaskInput) =>
+      taskId === null
+        ? unwrap(api.equipment[':id'].tasks.$post({ param: { id: String(equipmentId) }, json: input }))
+        : unwrap(api.tasks[':id'].$put({ param: { id: String(taskId) }, json: input })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteTask() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (taskId: number) => unwrap(api.tasks[':id'].$delete({ param: { id: String(taskId) } })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSnoozeTask() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: ({ taskId, until }: { taskId: number; until: string | null }) =>
+      unwrap(api.tasks[':id'].snooze.$post({ param: { id: String(taskId) }, json: { until } })),
     onSuccess: invalidate,
   });
 }
