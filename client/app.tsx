@@ -6,6 +6,7 @@ import { EquipmentListView } from './views/equipment-list-view.tsx';
 import { EquipmentView } from './views/equipment-view.tsx';
 import { HomeView } from './views/home-view.tsx';
 import { InterventionFormView } from './views/intervention-form-view.tsx';
+import { SettingsView } from './views/settings-view.tsx';
 import { TaskFormView } from './views/task-form-view.tsx';
 
 function View({ route, me }: { route: Route; me: MeResponse }) {
@@ -28,6 +29,8 @@ function View({ route, me }: { route: Route; me: MeResponse }) {
       return <InterventionFormView key="new" equipmentId={route.equipmentId} interventionId={null} />;
     case 'interventionEdit':
       return <InterventionFormView key={route.interventionId} equipmentId={route.equipmentId} interventionId={route.interventionId} />;
+    case 'settings':
+      return <SettingsView me={me} />;
     case 'notFound':
       return <p>Page introuvable. <a href="#/">Retour à l'accueil</a></p>;
   }
@@ -59,13 +62,14 @@ export function App() {
     );
   }
 
-  const onEquipment = route.name !== 'dashboard' && route.name !== 'notFound';
+  const onEquipment = route.name !== 'dashboard' && route.name !== 'settings' && route.name !== 'notFound';
   return (
     <>
       <header className="app-header">
         <nav className="nav">
           <NavLink href="#/" active={route.name === 'dashboard'}>Tableau de bord</NavLink>
           <NavLink href="#/equipment" active={onEquipment}>Équipements</NavLink>
+          <NavLink href="#/settings" active={route.name === 'settings'}>Réglages</NavLink>
         </nav>
       </header>
       <main className="page">

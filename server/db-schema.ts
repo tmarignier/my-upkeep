@@ -110,6 +110,19 @@ export interface InterventionPartsTable {
   quantity: string | null;
 }
 
+export interface TaskNotificationsTable {
+  task_id: number;
+  status: string;
+  due_key: string;
+  user_id: number;
+  sent_at: string;
+}
+
+export interface SettingsTable {
+  key: string;
+  value: string;
+}
+
 export interface Database {
   users: UsersTable;
   equipment: EquipmentTable;
@@ -120,4 +133,6 @@ export interface Database {
   interventions: InterventionsTable;
   intervention_tasks: InterventionTasksTable;
   intervention_parts: InterventionPartsTable;
+  task_notifications: TaskNotificationsTable;
+  settings: SettingsTable;
 }

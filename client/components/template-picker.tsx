@@ -1,7 +1,7 @@
 import type { EquipmentKind } from '../../shared/equipment.ts';
 import type { TaskInput, TemplateTask } from '../../shared/schemas.ts';
 import { useTemplates } from '../queries.ts';
-import { describeInterval } from '../schedule-text.ts';
+import { describeInterval } from '../../shared/schedule-text.ts';
 
 /** Template tasks adapted to the equipment: without odometer, km intervals are dropped. */
 export function adaptTemplateTask(task: TemplateTask, hasOdometer: boolean): TaskInput | null {

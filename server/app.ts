@@ -11,7 +11,9 @@ import { requireJsonForWrites } from './http.ts';
 import { equipmentRoutes } from './equipment-routes.ts';
 import { interventionRoutes } from './intervention-routes.ts';
 import { meRoutes } from './me-routes.ts';
+import { settingsRoutes } from './settings-routes.ts';
 import { taskRoutes } from './task-routes.ts';
+import { createHomeAssistantClient, type HomeAssistantClient } from './home-assistant.ts';
 
 export type AppDeps = {
   db: Db;
@@ -20,6 +22,7 @@ export type AppDeps = {
   now?: () => Date;
   getRemoteAddress?: (c: Context) => string | undefined;
   publicDir?: string;
+  homeAssistant?: HomeAssistantClient;
 };
 
 function nodeRemoteAddress(c: Context): string | undefined {
@@ -32,8 +35,10 @@ function nodeRemoteAddress(c: Context): string | undefined {
 
 function apiRoutes(deps: AppDeps, now: () => Date) {
   const routeDeps = { db: deps.db, now };
+  const homeAssistant = deps.homeAssistant ?? createHomeAssistantClient({ api: null });
   return new Hono<AppEnv>().route('/', meRoutes()).route('/', equipmentRoutes(routeDeps)).route('/', taskRoutes(routeDeps))
-    .route('/', interventionRoutes(routeDeps));
+    .route('/', interventionRoutes(routeDeps))
+    .route('/', settingsRoutes({ db: deps.db, homeAssistant }));
 }
 
 export function createApp(deps: AppDeps) {

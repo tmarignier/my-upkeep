@@ -220,8 +220,8 @@ Une panne de Home Assistant ne bloque jamais l'application : les échéances res
 ### Notifications
 
 - La liste des téléphones vient de `GET /api/services` : les services du domaine `notify` dont le nom commence par `mobile_app_`.
-- L'envoi passe par `POST /api/services/notify/<service>` avec un titre (« Clio : vidange »), un message (« À faire avant le 12 mars ou 75 000 km ») et un lien vers le panneau de l'add-on (`data.url`) pour ouvrir l'application d'un toucher. Le chemin du panneau dépend de l'identifiant de l'add-on attribué par Home Assistant : il est lu au démarrage (`/addons/self/info` du Supervisor). À vérifier pendant l'étape des notifications.
-- Une notification est envoyée à chaque membre qui a choisi un téléphone, pour chaque tâche passée à `soon` ou `overdue` depuis la dernière tâche quotidienne, puis notée dans `task_notifications` pour ne pas la répéter.
+- L'envoi passe par `POST /api/services/notify/<service>` avec un titre (« Clio : vidange »), un message (« À faire avant le 12 mars ou 75 000 km ») et un lien vers le panneau de l'add-on (`data.url`) pour ouvrir l'application d'un toucher. Le chemin du panneau dépend de l'identifiant de l'add-on attribué par Home Assistant : il est lu dans `/addons/self/info` du Supervisor, et le lien envoyé est `/hassio/ingress/<identifiant>` (dans `data.url` pour iOS et `data.clickAction` pour Android). À vérifier sur le vrai serveur : que ce lien ouvre bien l'application d'un toucher.
+- Une notification est envoyée à chaque membre qui a choisi un téléphone, pour chaque tâche passée à `soon` ou `overdue` depuis la dernière tâche quotidienne, puis notée dans `task_notifications` pour ne pas la répéter. Au-delà de trois tâches nouvelles pour un même membre (par exemple à la première installation), une seule notification récapitulative est envoyée. Un envoi refusé n'est pas noté : il est retenté à la tâche quotidienne suivante.
 
 ### Agenda
 

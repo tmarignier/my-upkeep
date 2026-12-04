@@ -1,5 +1,5 @@
 import type { TaskSchedule } from '../../shared/schedule.ts';
-import { STATUS_LABELS } from '../schedule-text.ts';
+import { STATUS_LABELS } from '../../shared/schedule-text.ts';
 
 export function StatusBadge({ schedule }: { schedule: TaskSchedule }) {
   if (schedule.completed) {

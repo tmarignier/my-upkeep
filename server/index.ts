@@ -3,6 +3,8 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { setupDatabase } from './database.ts';
+import { startDailyRunTimer } from './daily-run.ts';
+import { createHomeAssistantClient } from './home-assistant.ts';
 
 const packageJson: unknown = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const version =
@@ -12,7 +14,16 @@ const version =
 
 const config = loadConfig(process.env);
 const db = await setupDatabase(config.databasePath);
-const app = createApp({ db, config, version });
+const supervisorToken = process.env['SUPERVISOR_TOKEN'];
+const homeAssistant = createHomeAssistantClient({
+  api: config.homeAssistant,
+  supervisor: config.inAddon && supervisorToken ? { url: 'http://supervisor', token: supervisorToken } : null,
+});
+const app = createApp({ db, config, version, homeAssistant });
+const stopDailyRun = startDailyRunTimer({ db, homeAssistant, now: () => new Date() });
+if (!homeAssistant.enabled) {
+  console.log('Home Assistant integration disabled (no SUPERVISOR_TOKEN nor HA_API_URL and HA_TOKEN)');
+}
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
   console.log(`my-upkeep ${version} listening on port ${info.port}`);
@@ -22,6 +33,7 @@ const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
 });
 
 function shutdown(): void {
+  stopDailyRun();
   server.close();
   void db.destroy().finally(() => process.exit(0));
 }
