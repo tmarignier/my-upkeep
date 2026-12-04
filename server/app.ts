@@ -9,6 +9,7 @@ import type { Config } from './config.ts';
 import type { Db } from './database.ts';
 import { requireJsonForWrites } from './http.ts';
 import { equipmentRoutes } from './equipment-routes.ts';
+import { interventionRoutes } from './intervention-routes.ts';
 import { meRoutes } from './me-routes.ts';
 import { taskRoutes } from './task-routes.ts';
 
@@ -31,7 +32,8 @@ function nodeRemoteAddress(c: Context): string | undefined {
 
 function apiRoutes(deps: AppDeps, now: () => Date) {
   const routeDeps = { db: deps.db, now };
-  return new Hono<AppEnv>().route('/', meRoutes()).route('/', equipmentRoutes(routeDeps)).route('/', taskRoutes(routeDeps));
+  return new Hono<AppEnv>().route('/', meRoutes()).route('/', equipmentRoutes(routeDeps)).route('/', taskRoutes(routeDeps))
+    .route('/', interventionRoutes(routeDeps));
 }
 
 export function createApp(deps: AppDeps) {

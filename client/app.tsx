@@ -5,6 +5,7 @@ import { EquipmentEditView, EquipmentNewView } from './views/equipment-form-view
 import { EquipmentListView } from './views/equipment-list-view.tsx';
 import { EquipmentView } from './views/equipment-view.tsx';
 import { HomeView } from './views/home-view.tsx';
+import { InterventionFormView } from './views/intervention-form-view.tsx';
 import { TaskFormView } from './views/task-form-view.tsx';
 
 function View({ route, me }: { route: Route; me: MeResponse }) {
@@ -23,6 +24,10 @@ function View({ route, me }: { route: Route; me: MeResponse }) {
       return <TaskFormView key="new" equipmentId={route.equipmentId} taskId={null} />;
     case 'taskEdit':
       return <TaskFormView key={route.taskId} equipmentId={route.equipmentId} taskId={route.taskId} />;
+    case 'interventionNew':
+      return <InterventionFormView key="new" equipmentId={route.equipmentId} interventionId={null} />;
+    case 'interventionEdit':
+      return <InterventionFormView key={route.interventionId} equipmentId={route.equipmentId} interventionId={route.interventionId} />;
     case 'notFound':
       return <p>Page introuvable. <a href="#/">Retour à l'accueil</a></p>;
   }

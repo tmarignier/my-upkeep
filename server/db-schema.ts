@@ -38,6 +38,7 @@ export interface MileageReadingsTable {
   mileage: number;
   user_id: number | null;
   created_at: string;
+  intervention_id: number | null;
 }
 
 export type MileageReadingRow = Selectable<MileageReadingsTable>;
@@ -82,6 +83,33 @@ export interface MaintenanceTasksTable {
 
 export type MaintenanceTaskRow = Selectable<MaintenanceTasksTable>;
 
+export interface InterventionsTable {
+  id: Generated<number>;
+  equipment_id: number;
+  done_on: string;
+  mileage: number | null;
+  description: string;
+  cost_cents: number | null;
+  provider: string | null;
+  user_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InterventionTasksTable {
+  intervention_id: number;
+  task_id: number;
+}
+
+export interface InterventionPartsTable {
+  id: Generated<number>;
+  intervention_id: number;
+  position: number;
+  name: string;
+  reference: string | null;
+  quantity: string | null;
+}
+
 export interface Database {
   users: UsersTable;
   equipment: EquipmentTable;
@@ -89,4 +117,7 @@ export interface Database {
   maintenance_templates: MaintenanceTemplatesTable;
   template_tasks: TemplateTasksTable;
   maintenance_tasks: MaintenanceTasksTable;
+  interventions: InterventionsTable;
+  intervention_tasks: InterventionTasksTable;
+  intervention_parts: InterventionPartsTable;
 }

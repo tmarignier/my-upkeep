@@ -7,6 +7,7 @@ import {
   deleteEquipment,
   deleteReading,
   getEquipment,
+  getReadingRow,
   insertEquipment,
   insertReading,
   isNameTaken,
@@ -121,9 +122,14 @@ export function equipmentRoutes({ db, now }: RouteDeps) {
     })
     .delete('/readings/:id', async (c) => {
       const id = parseId(c.req.param('id'));
-      if (id === null || !(await deleteReading(db, id))) {
+      const reading = id === null ? undefined : await getReadingRow(db, id);
+      if (!reading) {
         return c.json({ error: 'Reading not found' }, 404);
       }
+      if (reading.intervention_id !== null) {
+        return c.json({ error: 'Reading belongs to an intervention' }, 409);
+      }
+      await deleteReading(db, reading.id);
       return c.body(null, 204);
     });
 }

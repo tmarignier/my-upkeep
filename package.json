@@ -1,6 +1,6 @@
 {
   "name": "my-upkeep",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Suivi de l'entretien des véhicules et des équipements de la maison, en add-on Home Assistant",
   "private": true,
   "license": "MIT",

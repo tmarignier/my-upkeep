@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from './api.ts';
-import type { EquipmentInput, NewEquipmentInput, ReadingInput, TaskInput } from '../shared/schemas.ts';
+import type { EquipmentInput, InterventionInput, NewEquipmentInput, ReadingInput, TaskInput } from '../shared/schemas.ts';
 
 export const keys = {
   dashboard: ['dashboard'] as const,
@@ -8,6 +8,9 @@ export const keys = {
   equipmentList: (archived: boolean) => ['equipment', 'list', archived] as const,
   equipment: (id: number) => ['equipment', id] as const,
   readings: (id: number) => ['equipment', id, 'readings'] as const,
+  interventions: (id: number) => ['equipment', id, 'interventions'] as const,
+  parts: (id: number) => ['equipment', id, 'parts'] as const,
+  intervention: (id: number) => ['intervention', id] as const,
 };
 
 export function useEquipmentList(archived = false, enabled = true) {
@@ -120,5 +123,48 @@ export function useSnoozeTask() {
     mutationFn: ({ taskId, until }: { taskId: number; until: string | null }) =>
       unwrap(api.tasks[':id'].snooze.$post({ param: { id: String(taskId) }, json: { until } })),
     onSuccess: invalidate,
+  });
+}
+
+export function useInterventions(equipmentId: number) {
+  return useQuery({
+    queryKey: keys.interventions(equipmentId),
+    queryFn: () => unwrap(api.equipment[':id'].interventions.$get({ param: { id: String(equipmentId) } })),
+  });
+}
+
+export function useParts(equipmentId: number) {
+  return useQuery({
+    queryKey: keys.parts(equipmentId),
+    queryFn: () => unwrap(api.equipment[':id'].parts.$get({ param: { id: String(equipmentId) } })),
+  });
+}
+
+export function useIntervention(id: number) {
+  return useQuery({
+    queryKey: keys.intervention(id),
+    queryFn: () => unwrap(api.interventions[':id'].$get({ param: { id: String(id) } })),
+  });
+}
+
+export function useSaveIntervention(equipmentId: number, interventionId: number | null) {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (input: InterventionInput) =>
+      interventionId === null
+        ? unwrap(api.equipment[':id'].interventions.$post({ param: { id: String(equipmentId) }, json: input }))
+        : unwrap(api.interventions[':id'].$put({ param: { id: String(interventionId) }, json: input })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteIntervention() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => unwrap(api.interventions[':id'].$delete({ param: { id: String(id) } })),
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: keys.intervention(id) });
+      return queryClient.invalidateQueries();
+    },
   });
 }

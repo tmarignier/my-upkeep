@@ -8,6 +8,8 @@ export type Route =
   | { name: 'equipmentEdit'; id: number }
   | { name: 'taskNew'; equipmentId: number }
   | { name: 'taskEdit'; equipmentId: number; taskId: number }
+  | { name: 'interventionNew'; equipmentId: number }
+  | { name: 'interventionEdit'; equipmentId: number; interventionId: number }
   | { name: 'notFound' };
 
 const patterns: [RegExp, (match: RegExpExecArray) => Route][] = [
@@ -17,6 +19,8 @@ const patterns: [RegExp, (match: RegExpExecArray) => Route][] = [
   [/^\/equipment\/(\d+)$/, (m) => ({ name: 'equipment', id: Number(m[1]) })],
   [/^\/equipment\/(\d+)\/edit$/, (m) => ({ name: 'equipmentEdit', id: Number(m[1]) })],
   [/^\/equipment\/(\d+)\/tasks\/new$/, (m) => ({ name: 'taskNew', equipmentId: Number(m[1]) })],
+  [/^\/equipment\/(\d+)\/interventions\/new$/, (m) => ({ name: 'interventionNew', equipmentId: Number(m[1]) })],
+  [/^\/equipment\/(\d+)\/interventions\/(\d+)$/, (m) => ({ name: 'interventionEdit', equipmentId: Number(m[1]), interventionId: Number(m[2]) })],
   [/^\/equipment\/(\d+)\/tasks\/(\d+)$/, (m) => ({ name: 'taskEdit', equipmentId: Number(m[1]), taskId: Number(m[2]) })],
 ];
 
