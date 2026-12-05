@@ -2,6 +2,8 @@ import type { Db } from './database.ts';
 import { lastDoneByTask } from './interventions.ts';
 import type { MaintenanceTaskRow } from './db-schema.ts';
 import { computeSchedule, compareUrgency, type LastDone, type ReadingPoint } from './schedule.ts';
+import { componentReadings } from './component-mileage.ts';
+import { loadMounts } from './components.ts';
 import { isEquipmentKind } from '../shared/equipment.ts';
 import { toLocalIsoDate } from '../shared/dates.ts';
 import type { DashboardItem, MaintenanceTask, TaskValues, Template } from '../shared/schemas.ts';
@@ -28,18 +30,41 @@ async function loadReadings(db: Db, equipmentIds: number[]): Promise<Map<number,
 
 type EquipmentContext = { id: number; in_service_on: string | null };
 
+type TaskRowWithComponent = MaintenanceTaskRow & { component_name: string | null };
+
+/** Task rows not archived, nor belonging to an archived component. */
+function selectTasks(db: Db) {
+  return db
+    .selectFrom('maintenance_tasks')
+    .leftJoin('components', 'components.id', 'maintenance_tasks.component_id')
+    .selectAll('maintenance_tasks')
+    .select('components.name as component_name')
+    .where('maintenance_tasks.archived_at', 'is', null)
+    .where('components.archived_at', 'is', null);
+}
+
 /** Adds the schedule to task rows. */
 async function withSchedules(
   db: Db,
-  rows: MaintenanceTaskRow[],
+  rows: TaskRowWithComponent[],
   equipment: EquipmentContext[],
   today: string,
 ): Promise<MaintenanceTask[]> {
   const readings = await loadReadings(db, equipment.map((e) => e.id));
   const lastDone = await lastDoneByTask(db, rows.map((row) => row.id));
   const inService = new Map(equipment.map((e) => [e.id, e.in_service_on]));
+  const componentIds = [...new Set(rows.flatMap((row) => (row.component_id === null ? [] : [row.component_id])))];
+  const mounts = await loadMounts(db, componentIds);
+  const componentPoints = new Map<number, ReadingPoint[]>();
+  for (const row of rows) {
+    if (row.component_id !== null && !componentPoints.has(row.component_id)) {
+      const vehicle = readings.get(row.equipment_id) ?? [];
+      componentPoints.set(row.component_id, componentReadings(vehicle, mounts.get(row.component_id) ?? [], today));
+    }
+  }
   return rows.map((row) => {
     const done = lastDone.get(row.id) ?? null;
+    const ofComponent = row.component_id === null ? undefined : componentPoints.get(row.component_id);
     const schedule = computeSchedule({
       task: {
         intervalMonths: row.interval_months,
@@ -53,8 +78,10 @@ async function withSchedules(
         snoozedUntil: row.snoozed_until,
         createdOn: toLocalIsoDate(new Date(row.created_at)),
       },
-      lastDone: done,
-      readings: readings.get(row.equipment_id) ?? [],
+      // A component counts its own km: the intervention's vehicle mileage
+      // does not apply, the component's mileage on that day does.
+      lastDone: done && ofComponent ? { doneOn: done.doneOn, mileage: null } : done,
+      readings: ofComponent ?? readings.get(row.equipment_id) ?? [],
       inServiceOn: inService.get(row.equipment_id) ?? null,
       today,
     });
@@ -73,6 +100,8 @@ async function withSchedules(
       soonDays: row.soon_days,
       soonKm: row.soon_km,
       snoozedUntil: row.snoozed_until,
+      componentId: row.component_id,
+      componentName: row.component_name,
       lastDone: done ? { interventionId: done.interventionId, doneOn: done.doneOn, mileage: done.mileage } : null,
       schedule,
     };
@@ -89,13 +118,10 @@ export async function listTasks(db: Db, equipmentId: number, today: string): Pro
   if (!equipment) {
     return [];
   }
-  const rows = await db
-    .selectFrom('maintenance_tasks')
-    .selectAll()
-    .where('equipment_id', '=', equipmentId)
-    .where('archived_at', 'is', null)
-    .orderBy('position')
-    .orderBy('id')
+  const rows = await selectTasks(db)
+    .where('maintenance_tasks.equipment_id', '=', equipmentId)
+    .orderBy('maintenance_tasks.position')
+    .orderBy('maintenance_tasks.id')
     .execute();
   return withSchedules(db, rows, [equipment], today);
 }
@@ -110,11 +136,8 @@ export async function listAllTasks(db: Db, today: string): Promise<DashboardItem
   if (equipment.length === 0) {
     return [];
   }
-  const rows = await db
-    .selectFrom('maintenance_tasks')
-    .selectAll()
-    .where('equipment_id', 'in', equipment.map((e) => e.id))
-    .where('archived_at', 'is', null)
+  const rows = await selectTasks(db)
+    .where('maintenance_tasks.equipment_id', 'in', equipment.map((e) => e.id))
     .execute();
   const tasks = await withSchedules(db, rows, equipment, today);
   const byId = new Map(equipment.map((e) => [e.id, e]));
@@ -144,6 +167,7 @@ function taskColumns(values: TaskValues) {
     baseline_mileage: values.baselineMileage,
     soon_days: values.soonDays,
     soon_km: values.soonKm,
+    component_id: values.componentId,
   };
 }
 

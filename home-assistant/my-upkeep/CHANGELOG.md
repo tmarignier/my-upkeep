@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.1.0
+
+- Pièces du véhicule : pneus hiver et été, chaîne, plaquettes… chacune suivie à part, montée ou stockée.
+- Une pièce compte ses propres kilomètres, seulement quand elle est montée ; changer de pneus à la saison se note en un geste.
+- Les tâches d'une pièce (remplacement, contrôle) sont calculées sur ses kilomètres et apparaissent au tableau de bord et dans les rappels.
+
 ## 1.0.0
 
 Première version complète :

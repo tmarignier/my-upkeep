@@ -1,7 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap, uploadAttachment } from './api.ts';
 import { preparePhoto, uploadName } from './image-resize.ts';
-import type { EquipmentInput, InterventionInput, NewEquipmentInput, ReadingInput, TaskInput } from '../shared/schemas.ts';
+import type {
+  ComponentInput,
+  EquipmentInput,
+  InterventionInput,
+  MountInput,
+  NewComponentInput,
+  NewEquipmentInput,
+  ReadingInput,
+  RemoveInput,
+  TaskInput,
+} from '../shared/schemas.ts';
 
 export const keys = {
   dashboard: ['dashboard'] as const,
@@ -218,6 +228,60 @@ export function useDeleteAttachment() {
   const invalidate = useInvalidateAll();
   return useMutation({
     mutationFn: (id: number) => unwrap(api.attachments[':id'].$delete({ param: { id: String(id) } })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSaveComponent(equipmentId: number, componentId: number | null) {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (input: NewComponentInput | ComponentInput) =>
+      componentId === null
+        ? unwrap(api.equipment[':id'].components.$post({ param: { id: String(equipmentId) }, json: input }))
+        : unwrap(api.components[':id'].$put({ param: { id: String(componentId) }, json: input })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useArchiveComponent(componentId: number) {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (archived: boolean) =>
+      unwrap(api.components[':id'].archive.$post({ param: { id: String(componentId) }, json: { archived } })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteComponent(componentId: number) {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: () => unwrap(api.components[':id'].$delete({ param: { id: String(componentId) } })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useMountComponent(componentId: number) {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (input: MountInput) =>
+      unwrap(api.components[':id'].mount.$post({ param: { id: String(componentId) }, json: input })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useRemoveComponent(componentId: number) {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (input: RemoveInput) =>
+      unwrap(api.components[':id'].remove.$post({ param: { id: String(componentId) }, json: input })),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteMount() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (mountId: number) => unwrap(api['component-mounts'][':id'].$delete({ param: { id: String(mountId) } })),
     onSuccess: invalidate,
   });
 }

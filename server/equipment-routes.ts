@@ -22,6 +22,7 @@ import { parseId, validate } from './validation.ts';
 import { toLocalIsoDate } from '../shared/dates.ts';
 import type { EquipmentDetail } from '../shared/schemas.ts';
 import { insertTasks, listTasks, usesMileage } from './tasks.ts';
+import { listComponents } from './components.ts';
 import { archiveInputSchema, equipmentInputSchema, newEquipmentInputSchema, readingInputSchema } from '../shared/schemas.ts';
 
 export type RouteDeps = {
@@ -46,6 +47,9 @@ export function equipmentRoutes({ db, now, store }: RouteDeps) {
       if (!values.hasOdometer && tasks.some(usesMileage)) {
         return c.json({ error: 'Mileage tasks need an odometer' }, 400);
       }
+      if (tasks.some((task) => task.componentId !== null)) {
+        return c.json({ error: 'Component not found' }, 400);
+      }
       const createdAt = now();
       const id = await db.transaction().execute(async (trx) => {
         const equipmentId = await insertEquipment(trx, values, c.get('user').id, createdAt);
@@ -60,7 +64,12 @@ export function equipmentRoutes({ db, now, store }: RouteDeps) {
       if (!equipment) {
         return c.json({ error: 'Equipment not found' }, 404);
       }
-      const detail: EquipmentDetail = { ...equipment, tasks: await listTasks(db, equipment.id, toLocalIsoDate(now())) };
+      const today = toLocalIsoDate(now());
+      const detail: EquipmentDetail = {
+        ...equipment,
+        tasks: await listTasks(db, equipment.id, today),
+        components: await listComponents(db, equipment.id, equipment.hasOdometer, today),
+      };
       return c.json(detail, 200);
     })
     .put('/equipment/:id', validate('json', equipmentInputSchema), async (c) => {

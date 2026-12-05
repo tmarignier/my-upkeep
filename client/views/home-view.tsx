@@ -3,7 +3,7 @@ import { ErrorMessage, Loading } from '../components/states.tsx';
 import { StatusBadge } from '../components/status-badge.tsx';
 import { todayIso } from '../format.ts';
 import { useDashboard } from '../queries.ts';
-import { describeDue, remainingText } from '../../shared/schedule-text.ts';
+import { describeDue, remainingText, taskLabel } from '../../shared/schedule-text.ts';
 
 function DashboardRow({ item, today }: { item: DashboardItem; today: string }) {
   const { equipment, task } = item;
@@ -13,11 +13,11 @@ function DashboardRow({ item, today }: { item: DashboardItem; today: string }) {
       <div className="dashboard-row-head">
         <StatusBadge schedule={task.schedule} />
         <a href={`#/equipment/${equipment.id}`} className="dashboard-title">
-          <strong>{equipment.name}</strong> : {task.name}
+          <strong>{equipment.name}</strong> : {taskLabel(task)}
         </a>
       </div>
       <p className="muted small">
-        {describeDue(task.schedule, today)}
+        {describeDue(task.schedule, today, task.componentId !== null)}
         {remaining ? ` (${remaining})` : ''}
       </p>
       {task.schedule.uncertain && (

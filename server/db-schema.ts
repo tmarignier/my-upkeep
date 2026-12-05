@@ -79,6 +79,8 @@ export interface MaintenanceTasksTable {
   archived_at: string | null;
   created_at: string;
   updated_at: string;
+  /** The task concerns this component: its km are the component's own. */
+  component_id: number | null;
 }
 
 export type MaintenanceTaskRow = Selectable<MaintenanceTasksTable>;
@@ -134,6 +136,30 @@ export interface AttachmentsTable {
   created_at: string;
 }
 
+export interface ComponentsTable {
+  id: Generated<number>;
+  equipment_id: number;
+  name: string;
+  notes: string | null;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ComponentRow = Selectable<ComponentsTable>;
+
+export interface ComponentMountsTable {
+  id: Generated<number>;
+  component_id: number;
+  mounted_on: string;
+  mounted_mileage: number | null;
+  removed_on: string | null;
+  removed_mileage: number | null;
+  created_at: string;
+}
+
+export type ComponentMountRow = Selectable<ComponentMountsTable>;
+
 export interface Database {
   users: UsersTable;
   equipment: EquipmentTable;
@@ -147,4 +173,6 @@ export interface Database {
   task_notifications: TaskNotificationsTable;
   settings: SettingsTable;
   attachments: AttachmentsTable;
+  components: ComponentsTable;
+  component_mounts: ComponentMountsTable;
 }

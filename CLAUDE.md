@@ -80,7 +80,9 @@ Vocabulaire du domaine, à utiliser partout pour rester cohérent :
 | état : en retard, bientôt, à jour | `status` : `'overdue'`, `'soon'`, `'ok'` |
 | reporter | `snooze` |
 | intervention | `intervention` |
-| pièce, consommable | `part` |
+| pièce, consommable (d'une intervention) | `part` |
+| pièce du véhicule (suivie à part : pneus hiver, chaîne) | `component` |
+| monter, déposer une pièce | `mount`, `remove` |
 | prestataire | `provider` |
 | coût | `cost` (`costCents`) |
 | pièce jointe | `attachment` |

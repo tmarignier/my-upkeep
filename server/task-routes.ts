@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from './auth.ts';
 import type { RouteDeps } from './equipment-routes.ts';
+import { getComponentRow } from './components.ts';
 import { getEquipment } from './equipment.ts';
 import { deleteTask, getTaskRow, insertTasks, listAllTasks, listTasks, listTemplates, snoozeTask, updateTask, usesMileage } from './tasks.ts';
 import { parseId, validate } from './validation.ts';
@@ -9,6 +10,13 @@ import { snoozeInputSchema, taskInputSchema } from '../shared/schemas.ts';
 
 export function taskRoutes({ db, now }: RouteDeps) {
   const today = () => toLocalIsoDate(now());
+
+  /** A task may only concern a component of its own equipment, still in use. */
+  async function isValidComponent(equipmentId: number, componentId: number | null) {
+    if (componentId === null) return true;
+    const component = await getComponentRow(db, componentId);
+    return component !== undefined && component.equipment_id === equipmentId && component.archived_at === null;
+  }
 
   async function findTask(equipmentId: number, taskId: number) {
     return (await listTasks(db, equipmentId, today())).find((task) => task.id === taskId);
@@ -30,6 +38,9 @@ export function taskRoutes({ db, now }: RouteDeps) {
       if (!equipment.hasOdometer && usesMileage(values)) {
         return c.json({ error: 'Mileage tasks need an odometer' }, 400);
       }
+      if (!(await isValidComponent(equipment.id, values.componentId))) {
+        return c.json({ error: 'Component not found' }, 400);
+      }
       const [taskId] = await insertTasks(db, equipment.id, [values], now());
       const task = taskId === undefined ? undefined : await findTask(equipment.id, taskId);
       if (!task) {
@@ -47,6 +58,9 @@ export function taskRoutes({ db, now }: RouteDeps) {
       const values = c.req.valid('json');
       if (!equipment?.hasOdometer && usesMileage(values)) {
         return c.json({ error: 'Mileage tasks need an odometer' }, 400);
+      }
+      if (!(await isValidComponent(row.equipment_id, values.componentId))) {
+        return c.json({ error: 'Component not found' }, 400);
       }
       await updateTask(db, row.id, values, now());
       const task = await findTask(row.equipment_id, row.id);

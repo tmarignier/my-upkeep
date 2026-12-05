@@ -6,7 +6,7 @@ import type { HomeAssistantClient, Notification } from './home-assistant.ts';
 import { getDailyRunHour, getSetting, setSetting } from './settings.ts';
 import { listAllTasks } from './tasks.ts';
 import { toLocalIsoDate } from '../shared/dates.ts';
-import { describeDue } from '../shared/schedule-text.ts';
+import { describeDue, taskLabel } from '../shared/schedule-text.ts';
 import type { DashboardItem } from '../shared/schemas.ts';
 
 /** Above this many new tasks for a user, one summary is sent instead. */
@@ -17,9 +17,9 @@ export function shouldRun(lastRunOn: string | null, today: string, hour: number,
 }
 
 export function taskNotification(item: DashboardItem, today: string): Notification {
-  const due = describeDue(item.task.schedule, today);
+  const due = describeDue(item.task.schedule, today, item.task.componentId !== null);
   return {
-    title: `${item.equipment.name} : ${item.task.name}`,
+    title: `${item.equipment.name} : ${taskLabel(item.task)}`,
     message: item.task.schedule.status === 'overdue' ? `En retard : à faire ${due}.` : `À faire ${due}.`,
   };
 }
@@ -33,7 +33,7 @@ export function summaryNotification(items: DashboardItem[]): Notification {
   ].filter(Boolean);
   return {
     title: `Entretien : ${items.length} tâches`,
-    message: `${parts.join(', ')} : ${items.map((item) => `${item.equipment.name} (${item.task.name})`).join(', ')}.`,
+    message: `${parts.join(', ')} : ${items.map((item) => `${item.equipment.name}${item.task.componentName ? `, ${item.task.componentName}` : ''} (${item.task.name})`).join(', ')}.`,
   };
 }
 

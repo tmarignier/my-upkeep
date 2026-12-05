@@ -128,6 +128,7 @@ maintenance_tasks         tâches d'entretien d'un équipement
   baseline_on, baseline_mileage         point de départ tant qu'aucune intervention ne la couvre
   soon_days (défaut 30), soon_km (défaut 1000)   seuils de l'état « bientôt »
   snoozed_until (report, optionnel), archived_at
+  component_id (pièce du véhicule concernée, optionnelle : ses km sont alors ceux de la pièce)
 
 interventions             interventions réalisées
   id, equipment_id, done_on, mileage (optionnel), description,
@@ -138,6 +139,15 @@ intervention_tasks        tâches couvertes par une intervention
 
 intervention_parts        pièces et consommables d'une intervention
   id, intervention_id, position, name, reference, quantity (texte libre : « 4,5 L », « 2 »)
+
+components                pièces d'un véhicule suivies à part (pneus hiver, chaîne, plaquettes)
+  id, equipment_id, name, notes,
+  archived_at (usée ou vendue, optionnel : ses tâches sortent des échéances),
+  created_at, updated_at
+
+component_mounts          périodes pendant lesquelles une pièce est montée
+  id, component_id, mounted_on, mounted_mileage (km du véhicule, optionnel),
+  removed_on, removed_mileage (vides tant qu'elle est montée), created_at
 
 attachments               pièces jointes d'une intervention
   id, intervention_id, file_name, content_type, size_bytes,
@@ -207,6 +217,18 @@ Toute la logique est dans `server/schedule.ts`, sans HTTP ni SQLite, et testée 
 
 **Précisions retenues à l'implémentation.** Une échéance par date est en retard le lendemain de la date (le jour même, elle est « bientôt »). La date estimée d'une échéance en kilomètres compte pour « bientôt », pas pour « en retard » : seul le kilométrage atteint la rend en retard. Un report masque aussi une date dépassée, jamais un kilométrage atteint. Si l'intervention n'indique pas de kilométrage, celui du dernier relevé à sa date sert de point de départ. Le type `TaskSchedule` partagé est dans `shared/schedule.ts`.
 
+### Pièces du véhicule
+
+Une pièce (`component`) est rattachée à un équipement et peut être **montée** ou **stockée**. Ses kilomètres sont ceux parcourus par le véhicule pendant qu'elle était montée : `server/component-mileage.ts`, logique pure, transforme les relevés du véhicule et les périodes de pose en **relevés de la pièce** (km parcourus par la pièce) :
+
+- un point à chaque pose, un à chaque relevé du véhicule pendant la pose, un à chaque dépose ;
+- le kilométrage du véhicule à la pose ou à la dépose est celui saisi, à défaut le dernier relevé à cette date ; sans aucun des deux, la période ne compte pas ;
+- tant que la pièce est stockée, un point à la date du jour : ses kilomètres sont connus et ne changent pas, l'échéance n'est donc pas incertaine pour autant.
+
+Une tâche liée à une pièce (`component_id`) passe dans `computeSchedule` comme les autres, avec ces relevés de la pièce à la place de ceux du véhicule : périodicité, point de départ et seuil « bientôt » en km s'entendent en km de la pièce, et le rythme moyen tient compte des mois où elle est stockée. Le kilométrage d'une intervention étant celui du véhicule, c'est celui de la pièce à la date de l'intervention qui sert de point de départ. Les échéances par date ne dépendent pas de la pose (l'âge d'un pneu compte même au garage).
+
+Monter une pièce peut en déposer d'autres le même jour (pneus été remplacés par les pneus hiver). Une pose n'est pas possible avant la dernière dépose, ni une dépose avant la pose ou à un kilométrage inférieur.
+
 ## Intégration à Home Assistant
 
 ### Accès à l'API
@@ -252,12 +274,17 @@ Un minuteur interne vérifie toutes les 15 minutes si la tâche du jour a été 
 | `GET` | `/api/me` | Utilisateur connecté : nom affiché, administrateur ou non, téléphone choisi |
 | `GET` | `/api/dashboard` | Tâches en retard et bientôt dues, tous équipements confondus, triées par urgence |
 | `GET` / `POST` | `/api/equipment` | Lister (`?archived=1` pour les archivés) ou ajouter des équipements ; l'ajout reçoit les tâches retenues du modèle (`tasks`), copiées dans le plan de l'équipement |
-| `GET` / `PUT` / `DELETE` | `/api/equipment/:id` | Fiche (avec tâches et états), modification, suppression |
+| `GET` / `PUT` / `DELETE` | `/api/equipment/:id` | Fiche (avec tâches, états et pièces), modification, suppression |
 | `POST` | `/api/equipment/:id/archive` | Archiver ou désarchiver (`{ "archived": true }`) |
 | `GET` / `POST` | `/api/equipment/:id/readings` | Relevés de kilométrage, ajout d'un relevé |
 | `DELETE` | `/api/readings/:id` | Supprimer un relevé saisi à la main |
 | `POST` | `/api/equipment/:id/tasks` | Ajouter une tâche d'entretien |
 | `PUT` / `DELETE` | `/api/tasks/:id` | Modifier ou supprimer une tâche |
+| `POST` | `/api/equipment/:id/components` | Ajouter une pièce, montée ou non (`mount`) |
+| `PUT` / `DELETE` | `/api/components/:id` | Modifier ou supprimer une pièce (avec ses tâches) |
+| `POST` | `/api/components/:id/archive` | Archiver ou désarchiver une pièce |
+| `POST` | `/api/components/:id/mount`, `/api/components/:id/remove` | Monter (en déposant d'autres pièces : `removeIds`) ou déposer une pièce |
+| `DELETE` | `/api/component-mounts/:id` | Supprimer une période de pose saisie par erreur |
 | `POST` | `/api/tasks/:id/snooze` | Reporter une tâche (`{ "until": "2027-04-01" }`, `null` pour annuler) |
 | `GET` / `POST` | `/api/equipment/:id/interventions` | Historique de l'équipement, ajout d'une intervention |
 | `GET` / `PUT` / `DELETE` | `/api/interventions/:id` | Détail, modification, suppression |
@@ -291,6 +318,9 @@ server/
   task-routes.ts
   builtin-templates.ts    contenu des modèles fournis
   schedule.ts             calcul des échéances et des états (logique pure)
+  component-mileage.ts    km parcourus par une pièce montée (logique pure)
+  components.ts           pièces du véhicule et leurs poses en base
+  component-routes.ts
   interventions.ts        interventions, tâches couvertes, pièces
   intervention-routes.ts
   attachments.ts          stockage et vérification des fichiers

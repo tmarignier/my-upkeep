@@ -32,13 +32,23 @@ function SnoozeForm({ task, onDone }: { task: MaintenanceTask; onDone: () => voi
   );
 }
 
-function TaskRow({ equipment, task }: { equipment: EquipmentDetail; task: MaintenanceTask }) {
+/** ", à 54 000 km": the vehicle's km, or the component's own for a component task. */
+function lastDoneMileage(task: MaintenanceTask): string {
+  if (task.componentId !== null) {
+    const km = task.schedule.baselineSource === 'intervention' ? task.schedule.baselineMileage : null;
+    return km !== null ? `, à ${formatMileage(km)} de la pièce` : '';
+  }
+  return task.lastDone?.mileage != null ? `, à ${formatMileage(task.lastDone.mileage)}` : '';
+}
+
+export function TaskRow({ equipment, task }: { equipment: EquipmentDetail; task: MaintenanceTask }) {
   const today = todayIso();
   const [snoozing, setSnoozing] = useState(false);
   const snooze = useSnoozeTask();
   const remove = useDeleteTask();
   const { schedule } = task;
   const remaining = remainingText(schedule);
+  const ofComponent = task.componentId !== null;
 
   return (
     <li className="task-row">
@@ -46,18 +56,18 @@ function TaskRow({ equipment, task }: { equipment: EquipmentDetail; task: Mainte
         <strong>{task.name}</strong>
         <StatusBadge schedule={schedule} />
       </div>
-      <p className="muted small">{describeInterval(task)}</p>
+      <p className="muted small">{describeInterval(task, ofComponent)}</p>
       {!schedule.completed && (
         <p className="small">
-          Prochaine fois : {describeDue(schedule, today)}
+          Prochaine fois : {describeDue(schedule, today, ofComponent)}
           {remaining ? ` (${remaining})` : ''}
         </p>
       )}
       <p className="muted small">
         {task.lastDone
-          ? `Dernière fois : ${formatDate(task.lastDone.doneOn)}${task.lastDone.mileage !== null ? `, à ${formatMileage(task.lastDone.mileage)}` : ''}`
+          ? `Dernière fois : ${formatDate(task.lastDone.doneOn)}${lastDoneMileage(task)}`
           : schedule.baselineSource === 'baseline' && schedule.baselineOn
-            ? `Point de départ : ${formatDate(schedule.baselineOn)}${schedule.baselineMileage !== null ? `, à ${formatMileage(schedule.baselineMileage)}` : ''}`
+            ? `Point de départ : ${formatDate(schedule.baselineOn)}${schedule.baselineMileage !== null ? `, à ${formatMileage(schedule.baselineMileage)}${ofComponent ? ' de la pièce' : ''}` : ''}`
             : schedule.completed
               ? ''
               : 'Jamais notée : indiquez quand elle a été faite pour une échéance juste.'}
@@ -106,18 +116,20 @@ function TaskRow({ equipment, task }: { equipment: EquipmentDetail; task: Mainte
   );
 }
 
+/** Tasks of the equipment itself; those of its components are shown with them. */
 export function TaskList({ equipment }: { equipment: EquipmentDetail }) {
+  const tasks = equipment.tasks.filter((task) => task.componentId === null);
   return (
     <section className="card">
       <div className="title-row">
         <h2>Plan d'entretien</h2>
         <a className="button small" href={`#/equipment/${equipment.id}/tasks/new`}>Ajouter une tâche</a>
       </div>
-      {equipment.tasks.length === 0 ? (
+      {tasks.length === 0 ? (
         <p className="muted">Aucune tâche d'entretien. Ajoutez celles du carnet d'entretien.</p>
       ) : (
         <ul className="list compact">
-          {equipment.tasks.map((task) => <TaskRow key={task.id} equipment={equipment} task={task} />)}
+          {tasks.map((task) => <TaskRow key={task.id} equipment={equipment} task={task} />)}
         </ul>
       )}
     </section>
