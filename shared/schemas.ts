@@ -86,6 +86,8 @@ export const taskInputSchema = z
     baselineMileage: optionalMileage,
     soonDays: z.number().int().min(0).max(365).default(30),
     soonKm: z.number().int().min(0).max(100_000).default(1000),
+    /** The task concerns a component of the equipment: its km are the component's own. */
+    componentId: z.number().int().positive().nullish().transform((value) => value ?? null),
   })
   .refine(
     (task) => {
@@ -121,11 +123,61 @@ export type MaintenanceTask = {
   soonDays: number;
   soonKm: number;
   snoozedUntil: string | null;
+  /** Component the task concerns; its mileages are then the component's own km. */
+  componentId: number | null;
+  componentName: string | null;
   lastDone: { interventionId: number; doneOn: string; mileage: number | null } | null;
   schedule: TaskSchedule;
 };
 
-export type EquipmentDetail = Equipment & { tasks: MaintenanceTask[] };
+export const componentInputSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  notes: optionalText(2000),
+});
+export type ComponentInput = z.input<typeof componentInputSchema>;
+
+export const newComponentInputSchema = componentInputSchema.extend({
+  /** Mounted on the equipment when created, on this day and at this vehicle mileage. */
+  mount: z.object({ on: isoDateSchema, mileage: optionalMileage }).nullish().transform((value) => value ?? null),
+});
+export type NewComponentInput = z.input<typeof newComponentInputSchema>;
+
+export const mountInputSchema = z.object({
+  on: isoDateSchema,
+  /** Vehicle mileage; the reading of that day is used when absent. */
+  mileage: optionalMileage,
+  /** Mounted components removed at the same time (summer tyres replaced by winter tyres). */
+  removeIds: z.array(z.number().int().positive()).max(20).default([]),
+});
+export type MountInput = z.input<typeof mountInputSchema>;
+
+export const removeInputSchema = z.object({ on: isoDateSchema, mileage: optionalMileage });
+export type RemoveInput = z.input<typeof removeInputSchema>;
+
+export type ComponentMount = {
+  id: number;
+  mountedOn: string;
+  mountedMileage: number | null;
+  removedOn: string | null;
+  removedMileage: number | null;
+};
+
+export type Component = {
+  id: number;
+  equipmentId: number;
+  name: string;
+  notes: string | null;
+  mounted: boolean;
+  /** Km travelled while mounted, or null without odometer. */
+  mileage: number | null;
+  /** Mount periods, most recent first. */
+  mounts: ComponentMount[];
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type EquipmentDetail = Equipment & { tasks: MaintenanceTask[]; components: Component[] };
 
 export type DashboardItem = {
   equipment: Pick<Equipment, 'id' | 'name' | 'kind' | 'hasOdometer'>;

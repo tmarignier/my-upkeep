@@ -100,7 +100,21 @@ Terminé quand : la facture d'une vraie intervention est photographiée depuis l
 
 ## Après la première version
 
-Les idées de la section « Plus tard » des [fonctionnalités](fonctionnalites.md) sont reprises une par une, selon l'usage réel. Premiers candidats :
+Les idées de la section « Plus tard » des [fonctionnalités](fonctionnalites.md) sont reprises une par une, selon l'usage réel, chacune dans sa pull request.
+
+### Étape 8 : pièces du véhicule (version 1.1.0)
+
+Objectif : suivre à part les pièces qui s'usent à leur rythme ou selon la saison (pneus hiver, chaîne de vélo, plaquettes de frein).
+
+- Tables `components` et `component_mounts`, colonne `component_id` des tâches (migration `007-components`).
+- Kilomètres d'une pièce, comptés seulement quand elle est montée (`server/component-mileage.ts`, logique pure et testée), utilisés pour les échéances de ses tâches (voir [Pièces du véhicule](architecture.md#pièces-du-véhicule)).
+- Pièces : ajout, modification, archivage, suppression ; pose et dépose, avec dépose d'autres pièces au même moment ; historique des poses.
+- Fiche de l'équipement : section « Pièces », avec l'état, les km et les tâches de chaque pièce ; le formulaire de tâche choisit ce qu'elle concerne.
+- Tableau de bord, intervention et notifications nomment la pièce de la tâche.
+
+Terminé quand : les pneus hiver et été de la voiture sont saisis avec leurs dates de pose, le changement de saison se note en un geste, et l'échéance de remplacement des pneus hiver ne compte que leurs kilomètres.
+
+### Autres candidats
 
 - **Capteurs dans Home Assistant** : ils réutilisent le client de l'étape 6.
 - **Agenda** : choix de l'agenda par l'administrateur parmi les entités `calendar.*`, événement créé quand une tâche passe à « bientôt », mémoire des événements créés. Avant de le construire, choisir la façon de contourner la [contrainte des événements non modifiables](architecture.md#agenda) (API WebSocket pour un agenda local, ou flux `.ics`).

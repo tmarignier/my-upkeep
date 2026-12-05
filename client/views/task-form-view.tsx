@@ -3,7 +3,7 @@ import type { EquipmentDetail, MaintenanceTask } from '../../shared/schemas.ts';
 import { ErrorMessage, Loading } from '../components/states.tsx';
 import { parseInteger } from '../format.ts';
 import { useEquipment, useSaveTask } from '../queries.ts';
-import { navigate } from '../router.ts';
+import { hashParams, navigate } from '../router.ts';
 
 type Mode = 'periodic' | 'oneOff';
 
@@ -23,8 +23,16 @@ function TaskForm({ equipment, task }: { equipment: EquipmentDetail; task: Maint
   const [soonDays, setSoonDays] = useState(String(task?.soonDays ?? 30));
   const [soonKm, setSoonKm] = useState(String(task?.soonKm ?? 1000));
   const [notes, setNotes] = useState(task?.notes ?? '');
+  const components = equipment.components.filter((c) => c.archivedAt === null);
+  const [componentId, setComponentId] = useState<number | null>(() => {
+    if (task) return task.componentId;
+    const fromList = Number(hashParams().get('component'));
+    return components.some((c) => c.id === fromList) ? fromList : null;
+  });
   const save = useSaveTask(equipment.id, task?.id ?? null);
   const km = equipment.hasOdometer;
+  // A component task counts the component's own km, not the odometer's.
+  const kmOf = componentId !== null ? ' de la pièce' : '';
 
   const periodic = mode === 'periodic';
   const values = {
@@ -45,6 +53,7 @@ function TaskForm({ equipment, task }: { equipment: EquipmentDetail; task: Maint
       baselineMileage: periodic && km ? parseInteger(baselineMileage) : null,
       soonDays: parseInteger(soonDays) ?? 30,
       soonKm: parseInteger(soonKm) ?? 1000,
+      componentId,
     });
     navigate(`/equipment/${equipment.id}`);
   }
@@ -55,6 +64,18 @@ function TaskForm({ equipment, task }: { equipment: EquipmentDetail; task: Maint
         <span>Tâche</span>
         <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Vidange, contrôle technique…" />
       </label>
+      {components.length > 0 && (
+        <label className="field">
+          <span>Concerne</span>
+          <select value={componentId ?? ''} onChange={(e) => setComponentId(e.target.value === '' ? null : Number(e.target.value))}>
+            <option value="">{equipment.name}</option>
+            {components.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+      )}
+      {componentId !== null && km && (
+        <p className="muted small">Les kilomètres comptent seulement quand la pièce est montée.</p>
+      )}
       <div className="radio-row" role="radiogroup">
         <label className="checkbox">
           <input type="radio" name="mode" checked={periodic} onChange={() => setMode('periodic')} />
@@ -74,7 +95,7 @@ function TaskForm({ equipment, task }: { equipment: EquipmentDetail; task: Maint
             </label>
             {km && (
               <label className="field">
-                <span>Ou tous les … km</span>
+                <span>Ou tous les … km{kmOf}</span>
                 <input inputMode="numeric" value={intervalKm} onChange={(e) => setIntervalKm(e.target.value)} placeholder="15 000" />
               </label>
             )}
@@ -94,7 +115,7 @@ function TaskForm({ equipment, task }: { equipment: EquipmentDetail; task: Maint
                 </label>
                 {km && (
                   <label className="field">
-                    <span>Kilométrage</span>
+                    <span>Kilométrage{kmOf}</span>
                     <input inputMode="numeric" value={baselineMileage} onChange={(e) => setBaselineMileage(e.target.value)} />
                   </label>
                 )}
@@ -110,7 +131,7 @@ function TaskForm({ equipment, task }: { equipment: EquipmentDetail; task: Maint
           </label>
           {km && (
             <label className="field">
-              <span>Ou à … km</span>
+              <span>Ou à … km{kmOf}</span>
               <input inputMode="numeric" value={dueMileage} onChange={(e) => setDueMileage(e.target.value)} placeholder="120 000" />
             </label>
           )}

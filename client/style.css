@@ -194,6 +194,10 @@ textarea { resize: vertical; }
 .task-row p { margin: 0.2rem 0; }
 .task-row-head { display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
 
+.component { padding: 0.75rem 0.9rem; }
+.component > p { margin: 0.2rem 0; }
+.component > .list.compact { margin-top: 0.5rem; padding-left: 0.75rem; border-left: 3px solid var(--color-border); }
+
 .template-tasks { list-style: none; padding: 0; margin: 0.5rem 0; }
 .template-tasks li { padding: 0.3rem 0; }
 .radio-row { display: flex; gap: 1rem; flex-wrap: wrap; }

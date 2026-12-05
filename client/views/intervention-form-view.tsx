@@ -6,6 +6,7 @@ import { ErrorMessage, Loading } from '../components/states.tsx';
 import { formatCents, parseEuros, parseInteger, todayIso } from '../format.ts';
 import { useDeleteIntervention, useEquipment, useIntervention, useParts, useSaveIntervention, useUploadAttachments } from '../queries.ts';
 import { hashParams, navigate } from '../router.ts';
+import { taskLabel } from '../../shared/schedule-text.ts';
 
 type PartRow = { key: number; name: string; reference: string; quantity: string };
 
@@ -139,7 +140,7 @@ function InterventionForm({ equipment, intervention }: { equipment: EquipmentDet
               <li key={task.id}>
                 <label className="checkbox">
                   <input type="checkbox" checked={taskIds.has(task.id)} onChange={() => toggleTask(task.id)} />
-                  <span>{task.name}</span>
+                  <span>{taskLabel(task)}</span>
                 </label>
               </li>
             ))}

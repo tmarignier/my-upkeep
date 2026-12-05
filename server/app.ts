@@ -10,6 +10,7 @@ import type { Db } from './database.ts';
 import { requireJsonForWrites, UPLOAD_HEADER } from './http.ts';
 import { MAX_ATTACHMENT_BYTES } from '../shared/schemas.ts';
 import { attachmentRoutes } from './attachment-routes.ts';
+import { componentRoutes } from './component-routes.ts';
 import { equipmentRoutes } from './equipment-routes.ts';
 import { interventionRoutes } from './intervention-routes.ts';
 import { meRoutes } from './me-routes.ts';
@@ -43,7 +44,8 @@ function apiRoutes(deps: AppDeps, now: () => Date) {
   return new Hono<AppEnv>().route('/', meRoutes()).route('/', equipmentRoutes(routeDeps)).route('/', taskRoutes(routeDeps))
     .route('/', interventionRoutes(routeDeps))
     .route('/', settingsRoutes({ db: deps.db, homeAssistant }))
-    .route('/', attachmentRoutes(routeDeps));
+    .route('/', attachmentRoutes(routeDeps))
+    .route('/', componentRoutes(routeDeps));
 }
 
 export function createApp(deps: AppDeps) {

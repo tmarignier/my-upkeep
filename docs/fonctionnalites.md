@@ -56,7 +56,17 @@ Les comptes sont ceux de Home Assistant :
 - **Historique** de chaque équipement : toutes ses interventions, de la plus récente à la plus ancienne, avec le total des coûts par année.
 - Modifier ou supprimer une intervention recalcule les échéances des tâches qu'elle couvrait.
 
-### 6. Notifications sur le téléphone
+### 6. Pièces du véhicule (version 1.1)
+
+Certaines pièces s'usent à leur rythme ou ne sont montées qu'une partie de l'année : pneus hiver et pneus été, chaîne de vélo, plaquettes de frein, batterie.
+
+- Ajouter une **pièce** à un équipement : nom (suggestions : pneus hiver, chaîne, plaquettes…), notes (marque, dimensions, lieu de stockage), montée ou stockée.
+- **Monter** ou **déposer** une pièce, avec la date et le kilométrage du véhicule (le dernier relevé à défaut). Monter les pneus hiver peut déposer les pneus été dans le même geste.
+- Chaque pièce compte **ses propres kilomètres**, seulement quand elle est montée : « Pneus hiver : 12 400 km parcourus, stockés depuis le 2 avril ».
+- Une pièce a ses **tâches d'entretien** (« Remplacer tous les 40 000 km de la pièce ou tous les 6 ans »), calculées sur ses propres kilomètres et présentes au tableau de bord et dans les notifications comme les autres.
+- Une pièce usée ou vendue est **archivée** : ses tâches sortent des échéances. Les poses saisies par erreur se suppriment depuis la fiche de la pièce.
+
+### 7. Notifications sur le téléphone
 
 - Les rappels sont envoyés par **l'application Home Assistant** des téléphones (Companion App), y compris hors de la maison.
 - Chaque membre choisit, dans son compte, le téléphone qui reçoit ses rappels parmi ceux connus de Home Assistant, ou aucun.

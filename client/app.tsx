@@ -1,6 +1,7 @@
 import type { MeResponse } from '../shared/schemas.ts';
 import { useRoute, type Route } from './router.ts';
 import { useMe } from './use-me.ts';
+import { ComponentFormView } from './views/component-form-view.tsx';
 import { EquipmentEditView, EquipmentNewView } from './views/equipment-form-view.tsx';
 import { EquipmentListView } from './views/equipment-list-view.tsx';
 import { EquipmentView } from './views/equipment-view.tsx';
@@ -25,6 +26,10 @@ function View({ route, me }: { route: Route; me: MeResponse }) {
       return <TaskFormView key="new" equipmentId={route.equipmentId} taskId={null} />;
     case 'taskEdit':
       return <TaskFormView key={route.taskId} equipmentId={route.equipmentId} taskId={route.taskId} />;
+    case 'componentNew':
+      return <ComponentFormView key="new" equipmentId={route.equipmentId} componentId={null} />;
+    case 'componentEdit':
+      return <ComponentFormView key={route.componentId} equipmentId={route.equipmentId} componentId={route.componentId} />;
     case 'interventionNew':
       return <InterventionFormView key="new" equipmentId={route.equipmentId} interventionId={null} />;
     case 'interventionEdit':

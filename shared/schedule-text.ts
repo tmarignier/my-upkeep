@@ -9,8 +9,16 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
   ok: 'À jour',
 };
 
+/** After a mileage of a component task: its km are the component's own. */
+const COMPONENT_KM = ' de la pièce';
+
+/** "Remplacement (Pneus hiver)": the task name, with its component if any. */
+export function taskLabel(task: Pick<MaintenanceTask, 'name' | 'componentName'>): string {
+  return task.componentName ? `${task.name} (${task.componentName})` : task.name;
+}
+
 /** "le 12 mars ou à 75 000 km, vers le 2 avril". */
-export function describeDue(schedule: TaskSchedule, today: string): string {
+export function describeDue(schedule: TaskSchedule, today: string, componentKm = false): string {
   if (schedule.completed) {
     return 'Terminée';
   }
@@ -20,7 +28,7 @@ export function describeDue(schedule: TaskSchedule, today: string): string {
   }
   if (schedule.dueMileage !== null) {
     parts.push(
-      `à ${formatMileage(schedule.dueMileage)}` +
+      `à ${formatMileage(schedule.dueMileage)}${componentKm ? COMPONENT_KM : ''}` +
         (schedule.estimatedDueOn ? `, vers le ${formatDateShort(schedule.estimatedDueOn, today)}` : ''),
     );
   }
@@ -31,13 +39,13 @@ export function describeDue(schedule: TaskSchedule, today: string): string {
 }
 
 /** "Tous les 12 mois ou 15 000 km", or "Une fois". */
-export function describeInterval(task: Pick<MaintenanceTask, 'intervalMonths' | 'intervalKm'>): string {
+export function describeInterval(task: Pick<MaintenanceTask, 'intervalMonths' | 'intervalKm'>, componentKm = false): string {
   const parts: string[] = [];
   if (task.intervalMonths !== null) {
     parts.push(task.intervalMonths === 1 ? 'mois' : `${task.intervalMonths} mois`);
   }
   if (task.intervalKm !== null) {
-    parts.push(`${formatNumber(task.intervalKm)} km`);
+    parts.push(`${formatNumber(task.intervalKm)} km${componentKm ? COMPONENT_KM : ''}`);
   }
   if (parts.length === 0) {
     return 'Une fois';
