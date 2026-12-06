@@ -102,3 +102,23 @@ describe('protections', () => {
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
   });
 });
+
+describe('static files', () => {
+  // A cached index.html would point to the assets of the previous version,
+  // which no longer exist after an update: the page would stay blank.
+  it('asks the browser to revalidate index.html every time', async () => {
+    const { app } = await createTestApp();
+    for (const path of ['/', '/index.html']) {
+      const response = await app.request(path);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-cache');
+    }
+  });
+
+  it('caches the hashed assets for good', async () => {
+    const { app } = await createTestApp();
+    const response = await app.request('/assets/index-abc123.js');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+  });
+});

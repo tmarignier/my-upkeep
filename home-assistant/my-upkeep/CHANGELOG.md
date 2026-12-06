@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.1.1
+
+- Correction : après une mise à jour, l'application pouvait s'ouvrir sur un écran vide tant qu'on ne rechargeait pas la page. Le navigateur gardait en cache l'ancienne page d'accueil, qui pointait vers des fichiers disparus.
+
 ## 1.1.0
 
 - Pièces du véhicule : pneus hiver et été, chaîne, plaquettes… chacune suivie à part, montée ou stockée.

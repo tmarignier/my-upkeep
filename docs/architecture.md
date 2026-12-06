@@ -36,7 +36,7 @@
 | Validation | [Zod](https://zod.dev), branché sur Hono par `@hono/zod-validator` ; schémas partagés dans `shared/` |
 | Base de données | SQLite via [better-sqlite3](https://github.com/WiseLibs/better-sqlite3), en mode WAL, tables `STRICT` |
 | Requêtes et migrations | [Kysely](https://kysely.dev), constructeur de requêtes typé, et son `Migrator` |
-| Interface | [React](https://react.dev), compilée par [Vite](https://vite.dev) vers `public/` ; chargement des données avec TanStack Query et le client typé de Hono (`hc`) |
+| Interface | [React](https://react.dev), compilée par [Vite](https://vite.dev) vers `public/` ; chargement des données avec TanStack Query et le client typé de Hono (`hc`). `index.html` est servi en `Cache-Control: no-cache` et les fichiers de `assets/` (noms contenant une empreinte) en cache permanent, pour qu'une mise à jour ne laisse jamais une page pointant vers des fichiers disparus |
 | Mise en page | CSS responsive, pensée d'abord pour le mobile |
 | Comptes | Utilisateurs de Home Assistant, transmis par l'ingress (voir [Utilisateurs et sécurité](#utilisateurs-et-sécurité)) |
 | Tests | [Vitest](https://vitest.dev), pour le serveur et l'interface |
