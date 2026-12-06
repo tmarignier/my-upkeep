@@ -77,6 +77,15 @@ export function createApp(deps: AppDeps) {
   const routes = app.route('/api', apiRoutes(deps, now));
 
   app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+  app.use('/*', async (c, next) => {
+    await next();
+    if (c.res.ok) {
+      // Vite puts a content hash in asset names, so they never change. Without
+      // an explicit header, browsers keep index.html heuristically and, after an
+      // update, ask for assets that no longer exist: the page stays blank.
+      c.header('Cache-Control', c.req.path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+    }
+  });
   app.use('/*', serveStatic({ root: deps.publicDir ?? './public' }));
 
   app.onError((error, c) => {
